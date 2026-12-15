@@ -1,0 +1,36 @@
+// Katalog-App · sw.js · Stand 15.12.2026 (Offline-Speicher, Build 20261208-1823)
+const V = 'katalog-20261208-1823';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'd.bin?v=20261208-1823'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('katalog-') && k !== V).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.origin !== location.origin) return;
+  if (/\.(bin|txt)$/.test(u.pathname)) {
+    // Bilder und Daten: einmal geladen, danach aus dem Speicher (auch offline)
+    e.respondWith(caches.open(V).then(async c => {
+      const hit = await c.match(r);
+      if (hit) return hit;
+      const res = await fetch(r);
+      if (res.ok) e.waitUntil(c.put(r, res.clone()));
+      return res;
+    }));
+    return;
+  }
+  // App selbst: immer die neueste Fassung, ohne Netz die gespeicherte
+  e.respondWith(fetch(r).then(res => {
+    if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
+    return res;
+  }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('index.html'))));
+});
