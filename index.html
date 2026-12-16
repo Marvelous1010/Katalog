@@ -139,7 +139,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div id="install" class="install" hidden><div><p id="insttxt"></p><button id="instgo" class="ib" hidden>Installieren</button><button id="instx" aria-label="Hinweis schließen">×</button></div></div>
   <div id="info" class="info"></div>
   <main id="list"></main>
-  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="qbox" class="lbx qbox" hidden><h4 id="qbt"></h4><div id="qsz" class="qsz" hidden></div><div id="qseg" class="seg"><button data-t="fehlt" class="on">Fehlt</button><button data-t="ueberlegen">Überlegen</button></div><div class="qty"><button id="qqm" aria-label="Weniger">−</button><input id="qqv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qqp" aria-label="Mehr">+</button><span id="qqh"></span></div><button id="qnext" class="qgo">Auf Liste + nächstes Etikett</button><button id="qonly" class="qgo2">Nur auf die Liste</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
+  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="qbox" class="lbx qbox" hidden><h4 id="qbt"></h4><div class="oseg" role="group" aria-label="Standort"><button data-o="0"></button><button data-o="1"></button></div><div id="qsz" class="qsz" hidden></div><div id="qseg" class="seg"><button data-t="fehlt" class="on">Fehlt</button><button data-t="ueberlegen">Überlegen</button></div><div class="qty"><button id="qqm" aria-label="Weniger">−</button><input id="qqv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qqp" aria-label="Mehr">+</button><span id="qqh"></span></div><button id="qnext" class="qgo">Auf Liste + nächstes Etikett</button><button id="qonly" class="qgo2">Nur auf die Liste</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:2px 8px env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(0,0,0,.07)}
 .tabs button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;font-size:12px;font-weight:650;color:var(--mute);min-height:54px}
@@ -195,6 +195,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <p id="dnr" class="dnr"></p>
     <div id="lbx" class="lbx">
       <h4>Auf die Bestell-Liste</h4>
+      <div class="oseg" role="group" aria-label="Standort"><button data-o="0"></button><button data-o="1"></button></div>
       <div id="lseg" class="seg" role="group" aria-label="Grund"><button data-t="fehlt">Fehlt</button><button data-t="ueberlegen">Überlegen</button></div>
       <div class="qty"><button id="qm" aria-label="Weniger">−</button><input id="qv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qp" aria-label="Mehr">+</button><span id="qh"></span></div>
       <input id="lnote" class="lnote" maxlength="120" placeholder="Notiz (optional)" autocomplete="off">
@@ -286,6 +287,15 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .qty span{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
 .lnote{width:100%;height:44px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);margin-bottom:10px}
 .lhead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 6px}
+.ltabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.ltabs button,.oseg button{height:42px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:700;color:var(--ink);padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.ltabs button.on,.oseg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ltabs button{white-space:normal;line-height:1.15;font-size:13px;height:48px}
+.ltabs b{font-weight:700;opacity:.7;margin-left:4px}
+.oseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.lrenb{display:block;width:100%;height:44px;margin-top:4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-weight:700;font-size:13px}
+.lbr{font-size:12.5px;color:var(--mute);margin-top:2px}
+.lsum{min-width:44px;text-align:center;font-weight:700;font-size:17px}
 .lhead label{font-size:13px;font-weight:700;color:var(--mute)}
 .lhead input{display:block;width:100%;height:44px;margin-top:4px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
 .lgh{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:16px;color:var(--rt)}
@@ -325,7 +335,9 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 <div id="lst" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="lsttitle">
   <div class="sh">
     <div class="shh"><h2 id="lsttitle">Bestell-Liste</h2><button class="x" data-close>Schließen</button></div>
-    <div class="lhead"><label>Filiale<input id="lfil" maxlength="40" placeholder="z. B. Köln" autocomplete="off"></label><label>Name<input id="lname" maxlength="40" placeholder="Wer bestellt?" autocomplete="off"></label></div>
+    <div id="ltabs" class="ltabs" role="tablist"><button data-v="0"></button><button data-v="1"></button><button data-v="2">Alle zusammen</button></div>
+    <div class="lhead"><label>Name<input id="lname" maxlength="40" placeholder="Wer bestellt?" autocomplete="off"></label><label>&nbsp;<button id="lren" class="lrenb">Standorte umbenennen</button></label></div>
+    <div id="lrenbox" class="lhead" hidden><label>Standort 1<input id="lo0" maxlength="30" autocomplete="off"></label><label>Standort 2<input id="lo1" maxlength="30" autocomplete="off"></label></div>
     <div id="litems"></div>
     <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button></div>
     <button id="lclear" class="off danger">Liste leeren</button>
@@ -661,14 +673,30 @@ $('#vscroll').addEventListener('gestureend',e=>e.preventDefault());
 
 /* Bestell-Liste: was fehlt oder gebraucht wird – bleibt auf dem Geraet, laesst sich teilen und drucken */
 const LKEY='katalog-liste-1',TYPES=[['fehlt','Fehlt'],['ueberlegen','Überlegen']];
-let LIST={items:[],filiale:'',name:''};
+let LIST={items:[],filiale:'',name:'',orte:['Leverkusen','Bergisch Gladbach'],akt:0};let LVW=0;
 try{const x=JSON.parse(LS.get(LKEY)||'null');if(x&&Array.isArray(x.items))LIST=Object.assign(LIST,x)}catch(e){}
+if(!Array.isArray(LIST.orte)||LIST.orte.length!==2)LIST.orte=['Leverkusen','Bergisch Gladbach'];LIST.akt=LIST.akt===1?1:0;LIST.items.forEach(x=>{if(x.o!==1)x.o=0});LVW=LIST.akt;
 function saveList(){LS.set(LKEY,JSON.stringify(LIST));updBadge()}
 const keyOf=i=>IT[i][0]+'|'+IT[i][1];
 let KIDX=null;function idxOf(k){if(!KIDX){KIDX=new Map();IT.forEach((t,i)=>{const kk=t[0]+'|'+t[1];if(!KIDX.has(kk))KIDX.set(kk,i)})}return KIDX.has(k)?KIDX.get(k):-1}
-function findL(i){const k=keyOf(i);return LIST.items.find(x=>x.k===k)}
+function findL(i){const k=keyOf(i);return LIST.items.find(x=>x.k===k&&x.o===LIST.akt)}
+const ortN=o=>LIST.orte[o]||('Standort '+(o+1)),ortK=o=>{const n=ortN(o);return n.length>12?n.split(/\s+/).map(w=>w[0]).join('').toUpperCase():n};
+/* Einträge der gewählten Ansicht: ein Standort oder beide zusammengezählt */
+function LV(){if(LVW<2)return LIST.items.filter(x=>x.o===LVW);
+  const m=new Map();for(const x of LIST.items){const kk=x.k+'|'+(x.t||'fehlt');let e=m.get(kk);if(!e){e={k:x.k,nr:x.nr,d:x.d,z:x.z,t:x.t,q:0,n:'',qs:[0,0],all:true};m.set(kk,e)}e.q+=x.q;e.qs[x.o]+=x.q;if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
+  return [...m.values()].map(e=>{e.br=[0,1].filter(o=>e.qs[o]).map(o=>`${ortK(o)} ${e.qs[o]}`).join(' · ');return e})}
+const lvName=()=>LVW<2?ortN(LVW):`${ortN(0)} + ${ortN(1)}`;
+function ortUi(){document.querySelectorAll('.oseg button').forEach(b=>{const o=+b.dataset.o;b.textContent=ortN(o);b.classList.toggle('on',o===LIST.akt)});
+  document.querySelectorAll('#ltabs button').forEach(b=>{const v=+b.dataset.v,n=v<2?LIST.items.filter(x=>x.o===v).length:LIST.items.length;b.innerHTML=(v<2?esc(ortN(v)):'Alle')+(n?`<b>${n}</b>`:'');b.classList.toggle('on',v===LVW)})}
+function setOrt(o,keepView){LIST.akt=o;if(!keepView)LVW=o;saveList();ortUi();
+  document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add;b.textContent=addTxt(i);b.classList.toggle('in',!!findL(i))});
+  if(CUR>=0&&!$('#det').hidden)detList(CUR);
+  if(!$('#qbox').hidden){document.querySelectorAll('#qsz button').forEach(b=>b.classList.toggle('in',!!findL(+b.dataset.i)));if(QC>=0)qPick(QC)}
+  renderList()}
+function detList(i){const le=findL(i);setSeg(le?le.t:'fehlt');setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';$('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le)}
+document.addEventListener('click',e=>{const b=e.target.closest('.oseg button');if(b)setOrt(+b.dataset.o)});
 function addTxt(i){const e=findL(i);return e?`✓ ${e.q} auf Liste`:'+ Liste'}
-function updBadge(){const n=LIST.items.length,b=$('#lcount');b.textContent=n;b.hidden=!n}
+function updBadge(){const n=LIST.items.length,b=$('#lcount');b.textContent=n;b.hidden=!n;if(typeof ortUi==='function')ortUi()}
 function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEach(b=>{b.textContent=addTxt(i);b.classList.toggle('in',!!findL(i))})}
 let LT='fehlt',LQ=1;
 function setSeg(t){LT=t;document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
@@ -678,46 +706,48 @@ $('#qm').addEventListener('click',()=>setQ(LQ-1));$('#qp').addEventListener('cli
 $('#qv').addEventListener('change',()=>setQ($('#qv').value));$('#qv').addEventListener('input',()=>{const v=parseInt($('#qv').value,10);if(v>0)LQ=Math.min(9999,v)});
 $('#ladd').addEventListener('click',()=>{
   const i=CUR,t=IT[i];let e=findL(i);
-  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],ts:Date.now()};LIST.items.push(e)}
+  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
   e.q=LQ;e.t=LT;e.n=$('#lnote').value.trim();
-  saveList();refreshAdd(i);renderList();closeOv();toast(`${LQ} × auf der Liste`);
+  saveList();refreshAdd(i);renderList();closeOv();toast(`${LQ} × auf der Liste ${ortN(LIST.akt)}`);
 });
-$('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i);LIST.items=LIST.items.filter(x=>x.k!==k);saveList();refreshAdd(i);renderList();closeOv();toast('Von der Liste genommen')});
+$('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i);LIST.items=LIST.items.filter(x=>!(x.k===k&&x.o===LIST.akt));saveList();refreshAdd(i);renderList();closeOv();toast('Von der Liste genommen')});
 function renderList(){
   if(!D)return;
-  $('#lfil').value=LIST.filiale||'';$('#lname').value=LIST.name||'';
-  const box=$('#litems'),n=LIST.items.length;
-  $('#lsttitle').textContent=n?`Bestell-Liste (${n})`:'Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!n;
-  if(!n){box.innerHTML='<div class="lempty"><b>Noch nichts auf der Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
+  $('#lname').value=LIST.name||'';if(document.activeElement!==$('#lo0'))$('#lo0').value=LIST.orte[0];if(document.activeElement!==$('#lo1'))$('#lo1').value=LIST.orte[1];ortUi();
+  const LI=LV(),box=$('#litems'),n=LI.length;$('#lclear').textContent=LVW<2?`Liste ${ortN(LVW)} leeren`:'Beide Listen leeren';
+  $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!n;
+  if(!n){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
   let h='';
-  for(const [t,lab] of TYPES){const its=LIST.items.filter(x=>(x.t||'fehlt')===t);if(!its.length)continue;
+  for(const [t,lab] of TYPES){const its=LI.filter(x=>(x.t||'fehlt')===t);if(!its.length)continue;
     h+=`<h3 class="lgh">${lab} <span>${its.length}</span></h3>`;
     for(const x of its){const i=idxOf(x.k);
-      h+=`<div class="li" data-k="${esc(x.k)}"${i>=0?` data-p="${IT[i][11]}"`:''}><div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.n?`<div class="lno">${esc(x.n)}</div>`:''}</div><div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div></div>`}
+      h+=`<div class="li" data-k="${esc(x.k)}" data-o="${x.all?2:x.o}"${i>=0?` data-p="${IT[i][11]}"`:''}><div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.all?`<div class="lbr">${esc(x.br)}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}</div>${x.all?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
   }
   box.innerHTML=h;
   box.querySelectorAll('.li[data-p]').forEach(el=>{cio.observe(el);const s=SPR.get(+el.dataset.p);if(s&&s.url)el.querySelector('.ph').style.backgroundImage=`url("${s.url}")`});
 }
 $('#litems').addEventListener('click',e=>{
-  const row=e.target.closest('.li');if(!row)return;const k=row.dataset.k,x=LIST.items.find(y=>y.k===k);if(!x)return;const i=idxOf(k);
+  const row=e.target.closest('.li');if(!row)return;const k=row.dataset.k,ro=+row.dataset.o,x=LIST.items.find(y=>y.k===k&&(ro===2||y.o===ro));if(!x)return;const i=idxOf(k);
   const qb=e.target.closest('[data-q]');
   if(qb){const nq=x.q+(+qb.dataset.q);if(nq<1){LIST.items=LIST.items.filter(y=>y!==x);toast('Von der Liste genommen')}else x.q=nq;saveList();renderList();if(i>=0)refreshAdd(i);return}
   if(i>=0&&e.target.closest('.ph')){openZoom(i);return}
   if(i>=0)openDetail(i,true);
 });
-$('#lfil').addEventListener('input',()=>{LIST.filiale=$('#lfil').value.trim();saveList()});
+$('#ltabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;if(v<2)setOrt(v);else{LVW=2;renderList()}});
+$('#lren').addEventListener('click',()=>{const bx=$('#lrenbox');bx.hidden=!bx.hidden;if(!bx.hidden)$('#lo0').focus()});
+[0,1].forEach(o=>$('#lo'+o).addEventListener('input',()=>{LIST.orte[o]=$('#lo'+o).value.trim()||['Leverkusen','Bergisch Gladbach'][o];saveList();renderList()}));
 $('#lname').addEventListener('input',()=>{LIST.name=$('#lname').value.trim();saveList()});
 const today=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function listText(){
-  let t=`Bestell-Liste${LIST.filiale?' – Filiale '+LIST.filiale:''} – ${today()}`;
+  const LI=LV();let t=`Bestell-Liste ${lvName()} – ${today()}`;
   if(LIST.name)t+=`\nvon ${LIST.name}`;
-  for(const [k,lab] of TYPES){const its=LIST.items.filter(x=>(x.t||'fehlt')===k);if(!its.length)continue;
+  for(const [k,lab] of TYPES){const its=LI.filter(x=>(x.t||'fehlt')===k);if(!its.length)continue;
     t+=`\n\n${lab.toUpperCase()} (${its.length})`;
-    for(const x of its)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${x.n?' – '+x.n:''}`}
-  return t+`\n\n${LIST.items.length} Artikel · Katalog Stand ${D.stand}`;
+    for(const x of its)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${x.all&&x.br?' ['+x.br+']':''}${x.n?' – '+x.n:''}`}
+  return t+`\n\n${LI.length} Artikel · Katalog Stand ${D.stand}`;
 }
 function listPdf(){
-  const W=595,H=842,M=40,RED='0.886 0 0.102';
+  const W=595,H=842,M=40,RED='0.886 0 0.102',LI=LV();
   const MAPW={'€':128,'–':150,'—':151,'„':132,'“':147,'”':148,'‘':145,'’':146,'…':133};
   const enc=s=>{let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(MAPW[ch]!==undefined)c=MAPW[ch];else if(c>255)c=63;
     if(c===40||c===41||c===92)o+='\\'+String.fromCharCode(c);else if(c<32||c>126)o+='\\'+c.toString(8).padStart(3,'0');else o+=String.fromCharCode(c)}return o};
@@ -730,18 +760,19 @@ function listPdf(){
   const head=()=>{[['Menge',C[0]],['Artikel-Nr.',C[1]],['Beschreibung',C[2]],['Zusatz',C[3]]].forEach(([l,x])=>txt(x,y,l,8.5,true,'0.4 0.4 0.4'));y-=7;line(y,'0.6 0.6 0.6');y-=15};
   const newPage=first=>{if(ops.length)pages.push(ops);ops=[];y=H-M;
     if(first){txt(M,y-16,'Bestell-Liste',22,true,RED);y-=38;
-      txt(M,y,[LIST.filiale?'Filiale: '+LIST.filiale:'','Datum: '+today(),LIST.name?'Name: '+LIST.name:''].filter(Boolean).join('      '),11,false);y-=15;
-      txt(M,y,`${LIST.items.length} Artikel · Katalog Stand ${D.stand}`,9,false,'0.4 0.4 0.4');y-=26}
+      txt(M,y,['Standort: '+lvName(),'Datum: '+today(),LIST.name?'Name: '+LIST.name:''].filter(Boolean).join('      '),11,false);y-=15;
+      txt(M,y,`${LI.length} Artikel · Katalog Stand ${D.stand}`,9,false,'0.4 0.4 0.4');y-=26}
     else{txt(M,y-10,'Bestell-Liste (Fortsetzung)',11,true,RED);y-=32}};
   newPage(true);
-  for(const [k,lab] of TYPES){const its=LIST.items.filter(x=>(x.t||'fehlt')===k);if(!its.length)continue;
+  for(const [k,lab] of TYPES){const its=LI.filter(x=>(x.t||'fehlt')===k);if(!its.length)continue;
     if(y<M+90)newPage(false);
     txt(M,y,`${lab} (${its.length})`,13,true,k==='fehlt'?RED:'0.15 0.15 0.15');y-=8;line(y,RED);y-=16;head();
-    for(const x of its){
+    for(let x of its){
+      if(x.all&&x.br)x={...x,n:x.br+(x.n?' – '+x.n:''),nb:1};
       if(y<M+(x.n?42:30)){newPage(false);head()}
       box(y);txt(C[0],y,x.q+' ×',10.5,true);txt(C[1],y,x.nr,10.5,false);
       txt(C[2],y,fit(x.d,C[3]-C[2]-8,10.5),10.5,false);txt(C[3],y,fit(x.z||'',W-M-C[3],10.5),10.5,false);
-      if(x.n){y-=12.5;txt(C[2],y,fit('Notiz: '+x.n,W-M-C[2],9),9,false,'0.35 0.35 0.35')}
+      if(x.n){y-=12.5;txt(C[2],y,fit((x.nb?'':'Notiz: ')+x.n,W-M-C[2],9),9,false,'0.35 0.35 0.35')}
       y-=7;line(y);y-=14;
     }
     y-=12;
@@ -764,14 +795,14 @@ $('#lshare').addEventListener('click',async()=>{const text=listText();
   try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}
 });
 $('#lprint').addEventListener('click',async()=>{
-  const blob=listPdf(),name=`Bestellliste ${today().replace(/\./g,'-')}.pdf`,file=new File([blob],name,{type:'application/pdf'});
+  const blob=listPdf(),name=`Bestellliste ${LVW<2?ortN(LVW):'Alle'} ${today().replace(/\./g,'-')}.pdf`,file=new File([blob],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Bestell-Liste'});return}catch(e){if(e&&e.name==='AbortError')return}}
   const url=URL.createObjectURL(blob);let w=null;try{w=window.open(url,'_blank')}catch(e){}
   if(!w){try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Drucken geht hier leider nicht')}}
 });
 let clr=0;$('#lclear').addEventListener('click',()=>{const b=$('#lclear');
-  if(Date.now()-clr>3000){clr=Date.now();b.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{if(Date.now()-clr>=2900)b.textContent='Liste leeren'},3000);return}
-  const ids=LIST.items.map(x=>idxOf(x.k));LIST.items=[];saveList();renderList();ids.forEach(i=>{if(i>=0)refreshAdd(i)});b.textContent='Liste leeren';clr=0;toast('Liste geleert');
+  if(Date.now()-clr>3000){clr=Date.now();b.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{if(Date.now()-clr>=2900)renderList()},3000);return}
+  const ids=LIST.items.map(x=>idxOf(x.k));LIST.items=LVW<2?LIST.items.filter(x=>x.o!==LVW):[];saveList();renderList();ids.forEach(i=>{if(i>=0)refreshAdd(i)});clr=0;renderList();toast('Liste geleert');
 });
 
 /* Original-PDF: verschluesselt in Teilen, wird im Geraet wieder zusammengesetzt */
@@ -1119,10 +1150,10 @@ function quickBox(idx){QI=idx;QC=-1;const bx=$('#qbox');if(!idx.length){bx.hidde
   else{sz.hidden=true;sz.innerHTML='';qPick(idx[0])}
   bx.hidden=false}
 function qAdd(){if(QC<0)return false;const i=QC,t=IT[i];let e=findL(i);
-  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],n:'',ts:Date.now()};LIST.items.push(e)}
+  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],n:'',o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
   e.q=QQ;e.t=QT;saveList();refreshAdd(i);renderList();
   document.querySelectorAll('#qsz button').forEach(b=>{if(+b.dataset.i===i)b.classList.add('in')});
-  toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste`);return true}
+  toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste ${ortN(LIST.akt)}`);return true}
 $('#qsz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qPick(+b.dataset.i)});
 $('#qseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){QT=b.dataset.t;document.querySelectorAll('#qseg button').forEach(x=>x.classList.toggle('on',x===b))}});
 $('#qqm').addEventListener('click',()=>qSetQ(QQ-1));$('#qqp').addEventListener('click',()=>qSetQ(QQ+1));
@@ -1146,7 +1177,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-5';let lastChk=0;
+const APPV='2026-12-16-6';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
