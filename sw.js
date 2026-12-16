@@ -1,4 +1,4 @@
-// Katalog-App · sw.js · Stand 15.12.2026 (Offline-Speicher, Build 20261208-1823)
+// Katalog-App · sw.js · Stand 16.12.2026 (Offline-Speicher, Build 20261208-1823)
 const V = 'katalog-20261208-1823';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'd.bin?v=20261208-1823'];
 
@@ -17,6 +17,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  if (u.pathname.endsWith('/version.json')) return; // Versions-Abfrage immer direkt, nie speichern
   if (/\.(bin|txt)$/.test(u.pathname)) {
     // Bilder und Daten: einmal geladen, danach aus dem Speicher (auch offline)
     e.respondWith(caches.open(V).then(async c => {
@@ -29,7 +30,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // App selbst: immer die neueste Fassung, ohne Netz die gespeicherte
-  e.respondWith(fetch(r).then(res => {
+  const fresh = r.mode === 'navigate' ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(r, { cache: 'no-cache' });
+  e.respondWith(fetch(fresh).then(res => {
     if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('index.html'))));
