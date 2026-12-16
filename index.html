@@ -886,7 +886,7 @@ function ocrDict(){
   if(ODICT)return ODICT;
   const nrs=[...new Set(IT.map(t=>t[0]).filter(n=>/^\d{9}$/.test(n)))],D9=new Uint8Array(nrs.length*9);
   nrs.forEach((n,k)=>{for(let t=0;t<9;t++)D9[k*9+t]=n.charCodeAt(t)-48});
-  return ODICT={nrs,D9};
+  return ODICT={nrs,D9,NRI:new Map(nrs.map((n,k)=>[n,k]))};
 }
 /* Graustufen, verkleinert (schrittweise, damit Ziffern scharf bleiben) */
 function ocrGray(src,sw,sh,maxSide){
@@ -920,17 +920,30 @@ function ocrCC(b,W,H){
     C.push({id,x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,a})}
   return{lab,C};
 }
-function ocrFeat(lab,W,id,x0,y0,w,h){
+/* Merkmale aus einer Zeichenmaske (h × w, 1 = Tinte) – genau wie beim Training */
+function ocrFeatMask(m,w,h){
   let s=ONS/h;if(w*s>ONS)s=ONS/w;
   const tw=Math.max(1,Math.floor(w*s+0.5)),th=Math.max(1,Math.floor(h*s+0.5)),ox=(ONS-tw)>>1,oy=(ONS-th)>>1,f=new Float32Array(ONI);
   const ix=new Int32Array(tw*OKS),iy=new Int32Array(th*OKS);
   for(let X=0;X<tw;X++)for(let a=0;a<OKS;a++)ix[X*OKS+a]=Math.min(w-1,Math.floor((X+(a+0.5)/OKS)/s));
   for(let Y=0;Y<th;Y++)for(let b=0;b<OKS;b++)iy[Y*OKS+b]=Math.min(h-1,Math.floor((Y+(b+0.5)/OKS)/s));
   for(let Y=0;Y<th;Y++)for(let X=0;X<tw;X++){let acc=0;
-    for(let b=0;b<OKS;b++){const row=(y0+iy[Y*OKS+b])*W+x0;for(let a=0;a<OKS;a++)if(lab[row+ix[X*OKS+a]]===id)acc++}
+    for(let b=0;b<OKS;b++){const row=iy[Y*OKS+b]*w;for(let a=0;a<OKS;a++)acc+=m[row+ix[X*OKS+a]]}
     f[(oy+Y)*ONS+ox+X]=acc/(OKS*OKS)}
   f[ONI-1]=Math.max(-2.5,Math.min(1.5,Math.log(w/h)))/2;
   return f;
+}
+/* Zeichen ausschneiden – bei schräger Zeile vorher gerade drehen */
+function ocrFeat(lab,W,H,id,x0,y0,w,h,ang){
+  if(!ang){const m=new Uint8Array(w*h);for(let y=0;y<h;y++){const r=(y0+y)*W+x0;for(let x=0;x<w;x++)if(lab[r+x]===id)m[y*w+x]=1}return ocrFeatMask(m,w,h)}
+  const c=Math.cos(ang),sn=Math.sin(ang),cx=x0+w/2,cy=y0+h/2,hw=(Math.abs(w*c)+Math.abs(h*sn))/2+1,hh=(Math.abs(w*sn)+Math.abs(h*c))/2+1;
+  const W2=Math.ceil(2*hw),H2=Math.ceil(2*hh),m=new Uint8Array(W2*H2);let ux0=W2,ux1=-1,uy0=H2,uy1=-1;
+  for(let v=0;v<H2;v++){const vv=v-hh+0.5;for(let u=0;u<W2;u++){const uu=u-hw+0.5,sx=Math.floor(cx+c*uu-sn*vv),sy=Math.floor(cy+sn*uu+c*vv);
+    if(sx<0||sy<0||sx>=W||sy>=H||lab[sy*W+sx]!==id)continue;m[v*W2+u]=1;if(u<ux0)ux0=u;if(u>ux1)ux1=u;if(v<uy0)uy0=v;if(v>uy1)uy1=v}}
+  if(ux1<0)return ocrFeat(lab,W,H,id,x0,y0,w,h,0);
+  const w2=ux1-ux0+1,h2=uy1-uy0+1,m2=new Uint8Array(w2*h2);
+  for(let y=0;y<h2;y++)for(let x=0;x<w2;x++)m2[y*w2+x]=m[(uy0+y)*W2+ux0+x];
+  return ocrFeatMask(m2,w2,h2);
 }
 function ocrProb(f){
   const M=ocrModel(),acc=new Float32Array(ONH);
@@ -941,13 +954,27 @@ function ocrProb(f){
   let t=0;for(let k=0;k<ONO;k++){o[k]=Math.exp(o[k]-mx);t+=o[k]}for(let k=0;k<ONO;k++)o[k]/=t;
   return o;
 }
+/* schräge Zeile gerade stellen: nur die Zeichen dieser Zeile in ein kleines, gerades Bild übertragen */
+function ocrUpright(lab,W,H,ch,ang){
+  const ids=new Set(ch.map(c=>c.id));let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(const c of ch){if(c.x0<x0)x0=c.x0;if(c.y0<y0)y0=c.y0;if(c.x1>x1)x1=c.x1;if(c.y1>y1)y1=c.y1}
+  const cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,c=Math.cos(ang),s=Math.sin(ang);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+  for(const [x,y] of [[x0,y0],[x1+1,y0],[x0,y1+1],[x1+1,y1+1]]){const dx=x-cx,dy=y-cy,u=c*dx+s*dy,v=-s*dx+c*dy;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+  u0-=2;v0-=2;const W2=Math.ceil(u1-u0+2),H2=Math.ceil(v1-v0+2);if(W2*H2>6e6)return null;
+  const b2=new Uint8Array(W2*H2);
+  for(let v=0;v<H2;v++){const vv=v0+v+0.5;for(let u=0;u<W2;u++){const uu=u0+u+0.5,sx=Math.floor(cx+c*uu-s*vv),sy=Math.floor(cy+s*uu+c*vv);
+    if(sx>=0&&sy>=0&&sx<W&&sy<H&&ids.has(lab[sy*W+sx]))b2[v*W2+u]=1}}
+  const r=ocrCC(b2,W2,H2),hs=r.C.map(q=>q.h).sort((a,b)=>a-b),hm=hs[hs.length>>1]||0;
+  const C2=r.C.filter(q=>q.h>=0.45*hm).sort((a,b)=>a.x0-b.x0);
+  return C2.length>=6?{lab:r.lab,W:W2,H:H2,C:C2}:null;
+}
 /* Zeichen nebeneinander zu Zeilen verketten */
 function ocrChains(C,H){
   const cand=C.filter(c=>c.h>=9&&c.h<=H*0.45&&c.w<=c.h*4&&c.a>=0.06*c.w*c.h).sort((a,b)=>a.x0-b.x0);
   const n=cand.length,nx=new Int32Array(n).fill(-1),gp=new Float32Array(n).fill(1e9),prev=new Int32Array(n).fill(-1);
   for(let i=0;i<n;i++){const a=cand[i],cy=(a.y0+a.y1)/2;let best=-1,bg=1e9;
-    for(let j=i+1;j<n;j++){const b=cand[j];if(b.x0>a.x1+1.3*a.h)break;if(b.x0<=a.x0)continue;const gap=b.x0-a.x1;if(gap<-0.25*a.h)continue;
-      const r=b.h/a.h;if(r<0.72||r>1.39)continue;if(Math.abs((b.y0+b.y1)/2-cy)>0.3*Math.max(a.h,b.h))continue;
+    for(let j=i+1;j<n;j++){const b=cand[j];if(b.x0>a.x1+1.3*a.h)break;if(b.x0<=a.x0)continue;const gap=b.x0-a.x1;if(gap<-0.45*a.h)continue;if(b.x0+b.x1<=a.x0+a.x1+0.4*Math.min(a.w,b.w))continue;
+      const r=b.h/a.h;if(r<0.72||r>1.39)continue;if(Math.abs((b.y0+b.y1)/2-cy)>0.3*Math.max(a.h,b.h)+0.32*Math.abs((b.x0+b.x1-a.x0-a.x1)/2))continue;
       const sc=gap+Math.abs((b.y0+b.y1)/2-cy);if(sc<bg){bg=sc;best=j}}
     if(best>=0){if(prev[best]<0||bg<gp[best]){if(prev[best]>=0)nx[prev[best]]=-1;prev[best]=i;gp[best]=bg;nx[i]=best}}}
   const out=[];
@@ -971,9 +998,11 @@ function ocrSplit(ch,lab,W){
   return out;
 }
 /* jede Zeile gegen alle Artikelnummern des Katalogs prüfen (eine Ziffer zu viel oder zu wenig ist erlaubt) */
-function ocrScore(P,n,best,read){
-  const {nrs,D9}=ocrDict(),nU=nrs.length,L=new Float32Array((n+2)*10).fill(-30),Ln=new Float32Array(n+2).fill(-30),NEG=-30,INS=-0.7,DEL=-3.5;
-  for(let i=0;i<n;i++){for(let d=0;d<10;d++)L[i*10+d]=Math.log(Math.max(P[i][d],1e-4));Ln[i]=Math.log(Math.max(P[i][10],1e-4))}
+function ocrScore(P,n,ST){
+  const {nrs,D9,NRI}=ocrDict(),nU=nrs.length,best=ST.best,L=new Float32Array((n+2)*10).fill(-30),Ln=new Float32Array(n+2).fill(-30),NEG=-30,INS=-0.7,DEL=-3.5;
+  const AM=new Int8Array(n),PM=new Float32Array(n);
+  for(let i=0;i<n;i++){for(let d=0;d<10;d++)L[i*10+d]=Math.log(Math.max(P[i][d],1e-4));Ln[i]=Math.log(Math.max(P[i][10],1e-4));
+    let bd=0;for(let d=1;d<11;d++)if(P[i][d]>P[i][bd])bd=d;AM[i]=bd;PM[i]=P[i][bd]}
   const A=new Float32Array(9),B=new Float32Array(9),Cc=new Float32Array(9);
   for(let s=0;s+8<=n;s++){
     for(let k=0;k<nU;k++){const o=k*9;
@@ -983,34 +1012,58 @@ function ocrScore(P,n,best,read){
       if(s+10<=n){let sb=0;for(let t=1;t<9;t++)sb+=B[t];pre=A[0];for(let q=1;q<9;q++){const v=pre+Ln[s+q]+INS+sb;if(v>sc)sc=v;pre+=A[q];sb-=B[q]}}
       {let sc2=0;for(let t=1;t<9;t++)sc2+=Cc[t];pre=0;for(let q=0;q<9;q++){const v=pre+DEL+sc2;if(v>sc)sc=v;pre+=A[q];if(q+1<9)sc2-=Cc[q+1]}}
       if(sc>best[k])best[k]=sc}
+    /* exakt so gelesen, wie es im Katalog steht? */
+    if(s+9<=n){let str='',ok=true,p=0,mn=1;for(let t=0;t<9;t++){const d=AM[s+t];if(d>9){ok=false;break}str+=d;p+=Math.log(Math.max(PM[s+t],1e-4));if(PM[s+t]<mn)mn=PM[s+t]}
+      if(ok){const k=NRI.get(str);if(k!==undefined&&p>ST.ex[k]){ST.ex[k]=p;ST.exMin[k]=mn}}}
   }
-  for(let s=0;s+9<=n;s++){let q=0,str='';for(let t=0;t<9;t++){let bd=0;for(let d=1;d<10;d++)if(P[s+t][d]>P[s+t][bd])bd=d;q+=Math.log(Math.max(P[s+t][bd],1e-4));str+=bd}if(q>read.q){read.q=q;read.s=str}}
+  /* sauber gelesene, für sich stehende 9-stellige Zahl (auch wenn sie nicht im Katalog steht) */
+  for(let i=0;i<n;){if(AM[i]>9){i++;continue}let j=i;while(j<n&&AM[j]<=9)j++;
+    if(j-i===9){let q=0,mn=1,str='';for(let t=i;t<j;t++){q+=Math.log(Math.max(PM[t],1e-4));if(PM[t]<mn)mn=PM[t];str+=AM[t]}ST.runs.push({s:str,q,mn})}
+    i=j}
 }
-function ocrPass(g,W,H,best,read){
-  for(const [win,t] of [[Math.round(Math.max(W,H)/8),0.15],[Math.round(Math.max(W,H)/22),0.12]]){
+function ocrPass(g,W,H,ST,fein){
+  const M=Math.max(W,H),bins=[[Math.round(M/8),0.15],[Math.round(M/22),0.12]];if(fein)bins.push([Math.round(M/22),0.25]);
+  for(const [win,t] of bins){
     const b=ocrBin(g,W,H,win,t),{lab,C}=ocrCC(b,W,H);
-    for(const ch of ocrChains(C,H)){
-      const parts=ocrSplit(ch,lab,W);if(parts.length<8)continue;
-      const P=parts.map(p=>ocrProb(ocrFeat(lab,W,p.id,p.x0,p.y0,p.w,p.h)));
+    for(const ch0 of ocrChains(C,H)){
+      /* Neigung der Zeile aus den Unterkanten; schräge Zeilen erst gerade stellen */
+      let sx=0,sy=0,sxx=0,sxy=0;const n0=ch0.length;for(const q of ch0){const x=(q.x0+q.x1)/2,y=q.y1;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
+      const den=n0*sxx-sx*sx,ang=den>0?Math.atan((n0*sxy-sx*sy)/den):0;
+      let ch=ch0,L=lab,LW=W,LH=H;
+      if(Math.abs(ang)>0.05){const u=ocrUpright(lab,W,H,ch0,ang);if(u){ch=u.C;L=u.lab;LW=u.W;LH=u.H}}
+      const parts=ocrSplit(ch,L,LW);if(parts.length<8)continue;
+      const P=parts.map(p=>ocrProb(ocrFeat(L,LW,LH,p.id,p.x0,p.y0,p.w,p.h,0)));
       let dig=0;for(const p of P){let m=0;for(let d=0;d<10;d++)if(p[d]>m)m=p[d];if(m>0.5)dig++}
       if(dig<6)continue;
-      ocrScore(P,P.length,best,read);
+      ocrScore(P,P.length,ST);
     }
   }
 }
-function ocrDecide(best){
-  const {nrs}=ocrDict(),ord=Array.from(best.keys()).sort((a,b)=>best[b]-best[a]),s1=best[ord[0]],s2=best[ord[1]];
-  const sure=s1/9>Math.log(0.25)&&s1-s2>2.3,cands=sure?[nrs[ord[0]]]:ord.filter(k=>best[k]>=s1-4.6&&best[k]/9>Math.log(0.06)).slice(0,5).map(k=>nrs[k]);
-  return{sure,cands,s1,s2};
+/* Entscheidung: 1. genau so im Katalog  2. sauber gelesen, aber nicht im Katalog  3. unsicher → Vorschläge */
+function ocrDecide(ST){
+  const {nrs}=ocrDict(),best=ST.best;let bk=-1,bv=-1e8;
+  for(let k=0;k<nrs.length;k++)if(ST.ex[k]>bv){bv=ST.ex[k];bk=k}
+  if(bk>=0&&ST.exMin[bk]>=0.3)return{mode:'sicher',nr:nrs[bk],read:nrs[bk],cands:[nrs[bk]],mn:ST.exMin[bk]};
+  const runs=ST.runs.slice().sort((a,b)=>b.q-a.q),clean=runs.filter(r=>r.mn>=0.6);
+  if(clean.length){const rd=clean[0].s,near=[];for(const n of nrs){let d=0;for(let t=0;t<9&&d<2;t++)if(n[t]!==rd[t])d++;if(d===1)near.push(n)}
+    return{mode:'fremd',read:rd,cands:near.slice(0,5),mn:clean[0].mn}}
+  const ord=Array.from(best.keys()).sort((a,b)=>best[b]-best[a]),s1=best[ord[0]];
+  const cands=s1/9>Math.log(0.06)?ord.filter(k=>best[k]>=s1-4.6).slice(0,5).map(k=>nrs[k]):[];
+  return{mode:cands.length?'unsicher':'nichts',read:runs.length?runs[0].s:'',cands,mn:0};
 }
-/* Foto → Artikelnummer: alle vier Drehungen probieren, bei klarem Treffer früh aufhören */
+/* Foto → Artikelnummer: alle vier Drehungen probieren, bei klarem Ergebnis früh aufhören */
 function ocrScan(src,sw,sh){
-  const {nrs}=ocrDict(),best=new Float32Array(nrs.length).fill(-1e9),read={q:-1e9,s:''},base=ocrGray(src,sw,sh,1500);
-  for(const r of [0,1,3,2]){
-    const im=r?ocrRot(base.g,base.W,base.H,r):base;ocrPass(im.g,im.W,im.H,best,read);
-    const d=ocrDecide(best);if(d.sure&&d.s1/9>Math.log(0.5)&&d.s1-d.s2>6)return Object.assign(d,{read:read.s});
+  const {nrs}=ocrDict(),n=nrs.length,ST={best:new Float32Array(n).fill(-1e9),ex:new Float32Array(n).fill(-1e9),exMin:new Float32Array(n),runs:[]};
+  for(const size of [1500,2600]){
+    if(size>1500&&Math.max(sw,sh)<=1600)break;
+    const base=ocrGray(src,sw,sh,size);
+    for(const r of [0,1,3,2]){
+      const im=r?ocrRot(base.g,base.W,base.H,r):base;ocrPass(im.g,im.W,im.H,ST,size>1500);
+      const d=ocrDecide(ST);if((d.mode==='sicher'&&d.mn>=0.6)||(d.mode==='fremd'&&d.mn>=0.85))return d;
+    }
+    const d=ocrDecide(ST);if(d.mode==='sicher'||d.mode==='fremd')return d;
   }
-  return Object.assign(ocrDecide(best),{read:read.s});
+  return ocrDecide(ST);
 }
 
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
@@ -1025,16 +1078,19 @@ async function labelScan(file){
   try{
     const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
-    const r=ocrScan(im,im.naturalWidth,im.naturalHeight),idx=[];
-    for(const n of r.cands)IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)});
+    const r=ocrScan(im,im.naturalWidth,im.naturalHeight),idx=[],add=n=>IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)});
     $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
     if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
-    PMODE=true;PHMODE='etikett';RES=idx;const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
-    if(r.sure){HL={r:[r.cands[0]],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.cands[0]);$('#phsub').textContent='Stimmt nicht? Einfach „Neues Foto“.'}
-    else if(idx.length){HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
-    else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.'}
+    PMODE=true;PHMODE='etikett';const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
+    if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach „Neues Foto“.'}
+    else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
+      box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: „Neues Foto“.')+'</div>'}
+    else if(r.mode==='unsicher'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
+    else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
+      box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
+    RES=idx;
     if(PURL)URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url;$('#phead').hidden=false;
-    shown=0;$('#reslist').innerHTML=idx.length?'':'<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>';
+    shown=0;$('#reslist').innerHTML=box;
     if(idx.length)more();info();window.scrollTo(0,0);
   }catch(e){toast('Das Foto konnte nicht gelesen werden')}
   loading(false);
@@ -1056,7 +1112,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-3';let lastChk=0;
+const APPV='2026-12-16-4';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
