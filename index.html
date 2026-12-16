@@ -145,8 +145,10 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .tabs button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;font-size:12px;font-weight:650;color:var(--mute);min-height:54px}
 .tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tabs .on,.tabs button:active{color:var(--rt)}
+.offpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));z-index:31;background:rgba(20,20,20,.88);color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .tabs b{position:absolute;top:3px;left:calc(50% + 7px);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;line-height:20px;text-align:center}
 </style>
+  <div id="offpill" class="offpill" hidden></div>
   <nav class="tabs" aria-label="Bereiche">
     <button id="tkat" class="on"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.3 8.5 4.3 11 5.5V19c-2.5-1.2-5.5-1.2-8 0z"/><path d="M13 5.5c2.5-1.2 5.5-1.2 8 0V19c-2.5-1.2-5.5-1.2-8 0z"/></svg><span>Katalog</span></button>
     <button id="ttoc"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Inhalt</span></button>
@@ -210,7 +212,6 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <p id="foot" class="foot"></p>
     <p id="offst" class="foot"></p>
     <button id="offbtn" class="off" hidden>PDF offline speichern</button>
-    <button id="hioff" class="off" hidden>Große Fotos offline speichern</button>
   </div>
 </div>
 
@@ -398,7 +399,7 @@ async function openApp(){
   buildList();buildToc();updBadge();
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;$('#hioff').hidden=!HINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
   checkUpdate(true);
   try{if(sessionStorage.getItem('katalog-upd-done')===APPV){sessionStorage.removeItem('katalog-upd-done');setTimeout(()=>toast('Katalog aktualisiert'),700)}}catch(e){}
 }
@@ -562,7 +563,7 @@ function openZoom(i){
   low.setAttribute('style',phStyle(i));const s=SPR.get(t[11]);if(s&&s.url)low.style.backgroundImage=`url("${s.url}")`;else{ensureSprite(t[11]);waitSprite(t[11],low)}
   low.hidden=false;im.hidden=true;im.removeAttribute('src');if(ZURL){URL.revokeObjectURL(ZURL);ZURL=null}
   if($('#zoom').hidden)openOv($('#zoom'));ZM.set(1,true);$('#zscroll').scrollTo(0,0);
-  hiPhoto(i).then(url=>{if(!url)return;if(tok!==ztok){URL.revokeObjectURL(url);return}ZURL=url;im.onload=()=>{if(tok===ztok){low.hidden=true;im.hidden=false}};im.src=url}).catch(()=>{});
+  hiPhoto(i).then(url=>{if(!url)return;if(tok!==ztok){URL.revokeObjectURL(url);return}ZURL=url;im.onload=()=>{if(tok===ztok){low.hidden=true;im.hidden=false}};im.src=url}).catch(()=>{if(tok===ztok)$('#zinfo').textContent+=' · Großes Foto kommt, sobald Internet da ist'});
 }
 $('#zclose').addEventListener('click',()=>closeOv());
 $('#zplus').addEventListener('click',()=>ZM.set(ZM.z*1.5));
@@ -581,23 +582,28 @@ $('#tlist').addEventListener('click',()=>{renderList();openOv($('#lst'))});
 $('#toclist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeOv();setTimeout(()=>jumpTo(+b.dataset.p),80)});
 $('#jform').addEventListener('submit',e=>{e.preventDefault();const p=+$('#jp').value;if(!p)return;$('#jp').blur();closeOv();setTimeout(()=>jumpTo(p),80)});
 /* Offline: Fotos, Originalseiten und Foto-Suche werden nach dem ersten Start automatisch gespeichert */
-let OFF={done:0,all:0,run:false,ok:false};
-function offUi(){const el=$('#offst');if(!el)return;el.textContent=OFF.ok?'Offline bereit ✓ – Katalog, Fotos, Originalseiten, Suche und Scannen gehen auch ohne Internet.':OFF.run?`Wird für offline gespeichert … ${OFF.done} von ${OFF.all}`:'Wird beim nächsten Start mit Internet für offline gespeichert.';
+let OFF={done:0,all:0,run:false,ok:false,dl:false,retry:0};
+function offUi(){
+  const el=$('#offst');if(!el)return;const pct=OFF.all?Math.floor(OFF.done/OFF.all*100):0;
+  el.textContent=OFF.ok?'Offline bereit ✓ – Katalog, Fotos (auch groß), Originalseiten, Suche und Scannen gehen ohne Internet.':OFF.run?`Wird für offline gespeichert … ${pct} %`:'Noch nicht ganz offline gespeichert – geht von allein weiter, sobald Internet da ist.';
   const b=$('#offbtn');if(PDFINFO&&!b.disabled&&!b.dataset.done)b.textContent=`PDF offline speichern (${MB(PDFINFO.size)})`;
-  const h=$('#hioff');if(HINFO&&!h.disabled&&!h.dataset.done)h.textContent=`Große Fotos offline speichern (${MB(HINFO.size)})`}
-async function autoOffline(){
-  if(OFF.run||!D)return;OFF.run=true;
-  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  const urls=['f.'+EXT];for(let n=1;n<=D.nb;n++)urls.push(`b${n}.${EXT}`);for(let n=1;n<=D.ns;n++)urls.push(`s${n}.${EXT}`);
-  OFF.all=urls.length;OFF.done=0;let bad=0;offUi();
-  const run=async()=>{while(urls.length){const u=urls.shift();try{const r=await fetch(u+'?v='+BUILD);if(!r.ok)bad++;await r.arrayBuffer()}catch(e){bad++}OFF.done++;offUi()}};
-  await Promise.all([run(),run()]);OFF.run=false;OFF.ok=!bad;offUi();
+  const pl=$('#offpill');
+  if(OFF.run&&OFF.dl){pl.textContent=`Wird für offline gespeichert … ${pct} %`;pl.hidden=false}
+  else if(OFF.dl&&!OFF.run){OFF.dl=false;if(OFF.ok){pl.textContent='Offline bereit ✓';pl.hidden=false;clearTimeout(offUi.t);offUi.t=setTimeout(()=>pl.hidden=true,2500)}else pl.hidden=true}
 }
-$('#hioff').addEventListener('click',async()=>{
-  const b=$('#hioff');if(!HINFO)return;b.disabled=true;let done=0,bad=0;const urls=[];for(let n=1;n<=HINFO.n;n++)urls.push(`h${n}.${EXT}`);
-  const run=async()=>{while(urls.length){const u=urls.shift();try{const r=await fetch(u+'?v='+BUILD);if(!r.ok)bad++;await r.arrayBuffer()}catch(e){bad++}done++;b.textContent=`Speichere Fotos … ${done} von ${HINFO.n}`}};
-  await Promise.all([run(),run()]);b.disabled=false;if(bad)b.textContent='Nicht alles geklappt – nochmal tippen';else{b.textContent='Große Fotos offline gespeichert ✓';b.dataset.done=1}
-});
+/* Offline: Katalog, kleine und große Fotos, Originalseiten und Foto-Suche lädt die App von allein – nur was noch fehlt */
+async function autoOffline(){
+  if(OFF.run||OFF.ok||!D)return;OFF.run=true;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  const urls=['f.'+EXT];for(let n=1;n<=D.nb;n++)urls.push(`b${n}.${EXT}`);for(let n=1;n<=D.ns;n++)urls.push(`s${n}.${EXT}`);if(HINFO)for(let n=1;n<=HINFO.n;n++)urls.push(`h${n}.${EXT}`);
+  let c=null;try{c=await caches.open('katalog-'+BUILD)}catch(e){}
+  const miss=[];for(const u of urls){let hit=null;try{if(c)hit=await c.match(new URL(u+'?v='+BUILD,location.href).href)}catch(e){}if(!hit)miss.push(u)}
+  OFF.all=urls.length;OFF.done=urls.length-miss.length;OFF.dl=miss.length>0;let bad=0;offUi();
+  const run=async()=>{while(miss.length){const u=miss.shift();try{const r=await fetch(u+'?v='+BUILD);if(!r.ok)bad++;await r.arrayBuffer()}catch(e){bad++}OFF.done++;offUi()}};
+  await Promise.all([run(),run()]);OFF.run=false;OFF.ok=!bad;offUi();
+  if(bad&&!OFF.retry)OFF.retry=setTimeout(()=>{OFF.retry=0;autoOffline()},60000);
+}
+function offAgain(){if(D&&navigator.serviceWorker&&navigator.serviceWorker.controller)autoOffline()}
 $('#offbtn').addEventListener('click',async()=>{
   const b=$('#offbtn'),info=PDFINFO;if(!info)return;b.disabled=true;let done=0,bad=0;const urls=[];for(let n=1;n<=info.parts;n++)urls.push(`p${n}.bin`);
   const run=async()=>{while(urls.length){const u=urls.shift();try{const r=await fetch(u+'?v='+BUILD);if(!r.ok)bad++;await r.arrayBuffer()}catch(e){bad++}done++;b.textContent=`Speichere PDF … ${done} von ${info.parts}`}};
@@ -1050,7 +1056,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-2';let lastChk=0;
+const APPV='2026-12-16-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
@@ -1062,8 +1068,8 @@ async function checkUpdate(force){
     location.reload();
   }catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D)checkUpdate()});
-addEventListener('online',()=>{if(D)checkUpdate(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D){checkUpdate();offAgain()}});
+addEventListener('online',()=>{if(D){checkUpdate(true);offAgain()}});
 
 /* Hinweis: als App auf den Home-Bildschirm */
 let bip=null,INST=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;installHint()});
