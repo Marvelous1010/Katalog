@@ -294,6 +294,13 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .ltabs b{font-weight:700;opacity:.7;margin-left:4px}
 .oseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .lrenb{display:block;width:100%;height:44px;margin-top:4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-weight:700;font-size:13px}
+.li.ck{grid-template-columns:34px 64px minmax(0,1fr) auto}
+.li.done{grid-template-columns:34px minmax(0,1fr) auto}
+.lchk{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;font-weight:700;font-size:17px;margin-right:2px}
+.lchk.on{background:#1d9b4b;border-color:#1d9b4b}
+.li.done .lib{opacity:.5;text-decoration:line-through}
+.li.done .lsum{opacity:.5}
+.lrm{float:right;border:0;background:transparent;color:var(--rt);font-weight:700;font-size:13px}
 .lbr{font-size:12.5px;color:var(--mute);margin-top:2px}
 .lsum{min-width:44px;text-align:center;font-weight:700;font-size:17px}
 .lhead label{font-size:13px;font-weight:700;color:var(--mute)}
@@ -682,12 +689,12 @@ let KIDX=null;function idxOf(k){if(!KIDX){KIDX=new Map();IT.forEach((t,i)=>{cons
 function findL(i){const k=keyOf(i);return LIST.items.find(x=>x.k===k&&x.o===LIST.akt)}
 const ortN=o=>LIST.orte[o]||('Standort '+(o+1)),ortK=o=>{const n=ortN(o);return n.length>12?n.split(/\s+/).map(w=>w[0]).join('').toUpperCase():n};
 /* Einträge der gewählten Ansicht: ein Standort oder beide zusammengezählt */
-function LV(){if(LVW<2)return LIST.items.filter(x=>x.o===LVW);
-  const m=new Map();for(const x of LIST.items){const kk=x.k+'|'+(x.t||'fehlt');let e=m.get(kk);if(!e){e={k:x.k,nr:x.nr,d:x.d,z:x.z,t:x.t,q:0,n:'',qs:[0,0],all:true};m.set(kk,e)}e.q+=x.q;e.qs[x.o]+=x.q;if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
+function LV(){if(LVW<2)return LIST.items.filter(x=>x.o===LVW&&!x.done);
+  const m=new Map();for(const x of LIST.items){if(x.done)continue;const kk=x.k+'|'+(x.t||'fehlt');let e=m.get(kk);if(!e){e={k:x.k,nr:x.nr,d:x.d,z:x.z,t:x.t,q:0,n:'',qs:[0,0],all:true};m.set(kk,e)}e.q+=x.q;e.qs[x.o]+=x.q;if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
   return [...m.values()].map(e=>{e.br=[0,1].filter(o=>e.qs[o]).map(o=>`${ortK(o)} ${e.qs[o]}`).join(' · ');return e})}
 const lvName=()=>LVW<2?ortN(LVW):`${ortN(0)} + ${ortN(1)}`;
 function ortUi(){document.querySelectorAll('.oseg button').forEach(b=>{const o=+b.dataset.o;b.textContent=ortN(o);b.classList.toggle('on',o===LIST.akt)});
-  document.querySelectorAll('#ltabs button').forEach(b=>{const v=+b.dataset.v,n=v<2?LIST.items.filter(x=>x.o===v).length:LIST.items.length;b.innerHTML=(v<2?esc(ortN(v)):'Alle')+(n?`<b>${n}</b>`:'');b.classList.toggle('on',v===LVW)})}
+  document.querySelectorAll('#ltabs button').forEach(b=>{const v=+b.dataset.v,n=LIST.items.filter(x=>!x.done&&(v===2||x.o===v)).length;b.innerHTML=(v<2?esc(ortN(v)):'Alle')+(n?`<b>${n}</b>`:'');b.classList.toggle('on',v===LVW)})}
 function setOrt(o,keepView){LIST.akt=o;if(!keepView)LVW=o;saveList();ortUi();
   document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add;b.textContent=addTxt(i);b.classList.toggle('in',!!findL(i))});
   if(CUR>=0&&!$('#det').hidden)detList(CUR);
@@ -695,9 +702,9 @@ function setOrt(o,keepView){LIST.akt=o;if(!keepView)LVW=o;saveList();ortUi();
   renderList()}
 function detList(i){const le=findL(i);setSeg(le?le.t:'fehlt');setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';$('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le)}
 document.addEventListener('click',e=>{const b=e.target.closest('.oseg button');if(b)setOrt(+b.dataset.o)});
-function addTxt(i){const e=findL(i);return e?`✓ ${e.q} auf Liste`:'+ Liste'}
-function updBadge(){const n=LIST.items.length,b=$('#lcount');b.textContent=n;b.hidden=!n;if(typeof ortUi==='function')ortUi()}
-function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEach(b=>{b.textContent=addTxt(i);b.classList.toggle('in',!!findL(i))})}
+function addTxt(i){const e=findL(i);return e&&!e.done?`✓ ${e.q} auf Liste`:'+ Liste'}
+function updBadge(){const n=LIST.items.filter(x=>!x.done).length,b=$('#lcount');b.textContent=n;b.hidden=!n;if(typeof ortUi==='function')ortUi()}
+function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEach(b=>{b.textContent=addTxt(i);const e=findL(i);b.classList.toggle('in',!!e&&!e.done)})}
 let LT='fehlt',LQ=1;
 function setSeg(t){LT=t;document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 function setQ(q){LQ=Math.max(1,Math.min(9999,parseInt(q,10)||1));$('#qv').value=LQ}
@@ -707,7 +714,7 @@ $('#qv').addEventListener('change',()=>setQ($('#qv').value));$('#qv').addEventLi
 $('#ladd').addEventListener('click',()=>{
   const i=CUR,t=IT[i];let e=findL(i);
   if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
-  e.q=LQ;e.t=LT;e.n=$('#lnote').value.trim();
+  e.q=LQ;e.t=LT;e.done=false;e.n=$('#lnote').value.trim();
   saveList();refreshAdd(i);renderList();closeOv();toast(`${LQ} × auf der Liste ${ortN(LIST.akt)}`);
 });
 $('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i);LIST.items=LIST.items.filter(x=>!(x.k===k&&x.o===LIST.akt));saveList();refreshAdd(i);renderList();closeOv();toast('Von der Liste genommen')});
@@ -715,19 +722,26 @@ function renderList(){
   if(!D)return;
   $('#lname').value=LIST.name||'';if(document.activeElement!==$('#lo0'))$('#lo0').value=LIST.orte[0];if(document.activeElement!==$('#lo1'))$('#lo1').value=LIST.orte[1];ortUi();
   const LI=LV(),box=$('#litems'),n=LI.length;$('#lclear').textContent=LVW<2?`Liste ${ortN(LVW)} leeren`:'Beide Listen leeren';
-  $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!n;
-  if(!n){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
+  const DN=LIST.items.filter(x=>x.done&&(LVW===2||x.o===LVW));
+  $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!n&&!DN.length;
+  if(!n&&!DN.length){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
   let h='';
   for(const [t,lab] of TYPES){const its=LI.filter(x=>(x.t||'fehlt')===t);if(!its.length)continue;
     h+=`<h3 class="lgh">${lab} <span>${its.length}</span></h3>`;
     for(const x of its){const i=idxOf(x.k);
-      h+=`<div class="li" data-k="${esc(x.k)}" data-o="${x.all?2:x.o}"${i>=0?` data-p="${IT[i][11]}"`:''}><div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.all?`<div class="lbr">${esc(x.br)}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}</div>${x.all?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
+      h+=`<div class="li${x.all?'':' ck'}" data-k="${esc(x.k)}" data-o="${x.all?2:x.o}"${i>=0?` data-p="${IT[i][11]}"`:''}>${x.all?'':'<button class="lchk" data-chk aria-label="Erledigt – wieder aufgefüllt"></button>'}<div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.all?`<div class="lbr">${esc(x.br)}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}</div>${x.all?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
   }
+  if(!n)h='<div class="lempty"><b>Alles erledigt ✓</b></div>';
+  if(DN.length){h+=`<h3 class="lgh">Erledigt <span>${DN.length}</span><button id="lrmdone" class="lrm">Erledigte entfernen</button></h3>`;
+    for(const x of DN)h+=`<div class="li done" data-k="${esc(x.k)}" data-o="${x.o}"><button class="lchk on" data-chk aria-label="Doch noch offen">✓</button><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}${LVW===2?` <span class="zu">${esc(ortK(x.o))}</span>`:''}</div><div class="lid">${escw(x.d)}</div></div><div class="lsum">${x.q}</div></div>`}
   box.innerHTML=h;
   box.querySelectorAll('.li[data-p]').forEach(el=>{cio.observe(el);const s=SPR.get(+el.dataset.p);if(s&&s.url)el.querySelector('.ph').style.backgroundImage=`url("${s.url}")`});
 }
 $('#litems').addEventListener('click',e=>{
+  if(e.target.closest('#lrmdone')){LIST.items=LIST.items.filter(x=>!(x.done&&(LVW===2||x.o===LVW)));saveList();renderList();toast('Erledigte entfernt');return}
   const row=e.target.closest('.li');if(!row)return;const k=row.dataset.k,ro=+row.dataset.o,x=LIST.items.find(y=>y.k===k&&(ro===2||y.o===ro));if(!x)return;const i=idxOf(k);
+  if(e.target.closest('[data-chk]')){x.done=!x.done;saveList();renderList();if(i>=0)refreshAdd(i);toast(x.done?'Erledigt ✓':'Wieder offen');return}
+  if(row.classList.contains('done'))return;
   const qb=e.target.closest('[data-q]');
   if(qb){const nq=x.q+(+qb.dataset.q);if(nq<1){LIST.items=LIST.items.filter(y=>y!==x);toast('Von der Liste genommen')}else x.q=nq;saveList();renderList();if(i>=0)refreshAdd(i);return}
   if(i>=0&&e.target.closest('.ph')){openZoom(i);return}
@@ -1151,7 +1165,7 @@ function quickBox(idx){QI=idx;QC=-1;const bx=$('#qbox');if(!idx.length){bx.hidde
   bx.hidden=false}
 function qAdd(){if(QC<0)return false;const i=QC,t=IT[i];let e=findL(i);
   if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],n:'',o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
-  e.q=QQ;e.t=QT;saveList();refreshAdd(i);renderList();
+  e.q=QQ;e.t=QT;e.done=false;saveList();refreshAdd(i);renderList();
   document.querySelectorAll('#qsz button').forEach(b=>{if(+b.dataset.i===i)b.classList.add('in')});
   toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste ${ortN(LIST.akt)}`);return true}
 $('#qsz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qPick(+b.dataset.i)});
@@ -1177,7 +1191,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-6';let lastChk=0;
+const APPV='2026-12-16-7';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
