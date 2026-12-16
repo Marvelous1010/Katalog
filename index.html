@@ -139,7 +139,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div id="install" class="install" hidden><div><p id="insttxt"></p><button id="instgo" class="ib" hidden>Installieren</button><button id="instx" aria-label="Hinweis schließen">×</button></div></div>
   <div id="info" class="info"></div>
   <main id="list"></main>
-  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
+  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="qbox" class="lbx qbox" hidden><h4 id="qbt"></h4><div id="qsz" class="qsz" hidden></div><div id="qseg" class="seg"><button data-t="fehlt" class="on">Fehlt</button><button data-t="ueberlegen">Überlegen</button></div><div class="qty"><button id="qqm" aria-label="Weniger">−</button><input id="qqv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qqp" aria-label="Mehr">+</button><span id="qqh"></span></div><button id="qnext" class="qgo">Auf Liste + nächstes Etikett</button><button id="qonly" class="qgo2">Nur auf die Liste</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:2px 8px env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(0,0,0,.07)}
 .tabs button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;font-size:12px;font-weight:650;color:var(--mute);min-height:54px}
@@ -268,6 +268,14 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 <style>
 .lbx{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:0 0 16px;background:var(--bg)}
 .lbx.has{border-color:var(--red)}
+.qbox{margin:10px 0;border-color:var(--red)}
+.qsz{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qsz button{min-width:52px;height:42px;padding:0 12px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:700;color:var(--ink)}
+.qsz button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.qsz button.in::after{content:" ✓"}
+.qgo{display:block;width:100%;height:50px;border-radius:13px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px}
+.qgo:disabled{opacity:.45}
+.qgo2{display:block;width:100%;height:40px;border:0;background:transparent;color:var(--rt);font-weight:700;margin-top:4px}
 .lbx h4{margin:0 0 10px;font-size:16px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .seg button{height:42px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
@@ -468,7 +476,7 @@ function search(){
   const toks=norm(q).split(' ').filter(Boolean);
   $('#install').hidden=!INST||toks.length>0;
   if(PMODE&&!toks.length)return;
-  PMODE=false;$('#phead').hidden=true;SINFO='';
+  PMODE=false;$('#phead').hidden=true;$('#qbox').hidden=true;SINFO='';
   if(!toks.length){if(!$('#res').hidden){$('#res').hidden=true;$('#list').hidden=false;window.scrollTo(0,listY)}info();return}
   if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
   const nh=numberHits(q);
@@ -1090,11 +1098,37 @@ async function labelScan(file){
       box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
     RES=idx;
     if(PURL)URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url;$('#phead').hidden=false;
-    shown=0;$('#reslist').innerHTML=box;
+    shown=0;$('#reslist').innerHTML=box;quickBox(r.mode==='sicher'?idx:[]);
     if(idx.length)more();info();window.scrollTo(0,0);
   }catch(e){toast('Das Foto konnte nicht gelesen werden')}
   loading(false);
 }
+/* Schnell auf die Liste: nach dem Etikett-Scan Menge wählen und gleich das nächste Etikett scannen */
+let QI=[],QC=-1,QT='fehlt',QQ=1;
+function qSetQ(q){QQ=Math.max(1,Math.min(9999,parseInt(q,10)||1));$('#qqv').value=QQ}
+function qPick(i){QC=i;const t=IT[i],e=findL(i);
+  document.querySelectorAll('#qsz button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  QT=e?e.t:'fehlt';document.querySelectorAll('#qseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===QT));
+  qSetQ(e?e.q:1);$('#qqh').textContent=t[4]?('VE '+t[4]+(t[5]?' / UVE '+t[5]:'')):'';
+  $('#qnext').disabled=$('#qonly').disabled=false;$('#qbt').textContent=e?`Schon auf der Liste: ${e.q} ×`:'Auf die Bestell-Liste?'}
+function quickBox(idx){QI=idx;QC=-1;const bx=$('#qbox');if(!idx.length){bx.hidden=true;return}
+  const sz=$('#qsz');
+  if(idx.length>1){const SO=['XXS','XS','S','M','L','XL','2XL','XXL','3XL','4XL','5XL'],rk=i=>{const z=(IT[i][2]||'').toUpperCase(),k=SO.indexOf(z);return k>=0?k:(/-|–|\//.test(z)?99:50)};
+    idx=idx.slice().sort((a,b)=>rk(a)-rk(b));sz.hidden=false;sz.innerHTML=idx.map(i=>`<button data-i="${i}" class="${findL(i)?'in':''}">${esc(IT[i][2]||IT[i][3]||'–')}</button>`).join('');
+    $('#qbt').textContent='Welche Größe / Ausführung?';$('#qqh').textContent='';qSetQ(1);$('#qnext').disabled=$('#qonly').disabled=true}
+  else{sz.hidden=true;sz.innerHTML='';qPick(idx[0])}
+  bx.hidden=false}
+function qAdd(){if(QC<0)return false;const i=QC,t=IT[i];let e=findL(i);
+  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],n:'',ts:Date.now()};LIST.items.push(e)}
+  e.q=QQ;e.t=QT;saveList();refreshAdd(i);renderList();
+  document.querySelectorAll('#qsz button').forEach(b=>{if(+b.dataset.i===i)b.classList.add('in')});
+  toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste`);return true}
+$('#qsz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qPick(+b.dataset.i)});
+$('#qseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){QT=b.dataset.t;document.querySelectorAll('#qseg button').forEach(x=>x.classList.toggle('on',x===b))}});
+$('#qqm').addEventListener('click',()=>qSetQ(QQ-1));$('#qqp').addEventListener('click',()=>qSetQ(QQ+1));
+$('#qqv').addEventListener('change',()=>qSetQ($('#qqv').value));$('#qqv').addEventListener('input',()=>{const v=parseInt($('#qqv').value,10);if(v>0)QQ=Math.min(9999,v)});
+$('#qnext').addEventListener('click',()=>{if(qAdd())$('#lfile').click()});
+$('#qonly').addEventListener('click',()=>{if(qAdd())qPick(QC)});
 async function featDB(){if(!FDB)FDB=new Uint8Array(await getBin('f.'+EXT));return FDB}
 async function photoSearch(file){
   loading(true,'Foto wird mit dem Katalog verglichen …');
@@ -1104,7 +1138,7 @@ async function photoSearch(file){
     const idx=Array.from(dist.keys()).sort((a,b)=>dist[a]-dist[b]).slice(0,30);
     $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
     if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
-    PMODE=true;PHMODE='foto';HL=NOHL;RES=idx;SINFO='Foto-Suche: die 30 ähnlichsten Artikel';$('#phtitle').textContent='Ähnliche Artikel zu deinem Foto';$('#phsub').textContent='Den richtigen antippen. Am besten klappt es, wenn das Produkt das Bild füllt.';
+    $('#qbox').hidden=true;PMODE=true;PHMODE='foto';HL=NOHL;RES=idx;SINFO='Foto-Suche: die 30 ähnlichsten Artikel';$('#phtitle').textContent='Ähnliche Artikel zu deinem Foto';$('#phsub').textContent='Den richtigen antippen. Am besten klappt es, wenn das Produkt das Bild füllt.';
     if(PURL)URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url;$('#phead').hidden=false;
     shown=0;$('#reslist').innerHTML='';more();info();window.scrollTo(0,0);
   }catch(e){toast('Das Foto konnte nicht verglichen werden')}
@@ -1112,7 +1146,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-4';let lastChk=0;
+const APPV='2026-12-16-5';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
