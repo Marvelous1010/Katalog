@@ -370,6 +370,9 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .admr:first-child{border-top:0}
 .admr b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admr span{color:var(--mute);white-space:nowrap}
+.admr .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line);margin-right:8px;vertical-align:1px}
+.admr .dot.on{background:#22b455;box-shadow:0 0 0 3px rgba(34,180,85,.25)}
+.admr span.onl{color:#22b455;font-weight:700}
 .admr span.old{color:var(--rt);font-weight:700}
 .admr.g{grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr) auto 36px}
 .admr.g span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
@@ -1637,8 +1640,15 @@ async function lockWatch(){const before=LOCK?LOCK.ep:0;await lockFetch();if(lock
 /* Meldungen an den Admin: wer die App nutzt (Datum, Stand), was im Katalog fehlt */
 let gapN=0,gapT=0,gapLast='';
 async function admReport(){if(!hasAdm()||!SK||!syOn)return;const day=new Date().toISOString().slice(0,10),me=syMe();
-  if(SY.rep!==day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0)){try{const s=await seal({n:me,d:day,v:APPV,off:OFF.ok?1:0,ios:isIOS()?1:0});if(s){await syPut('/a/st/'+SY.uid,s);SY.rep=day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0);sySave()}}catch(e){}}
-  if(Date.now()-(admReport.p||0)>240000){admReport.p=Date.now();syPut('/pr/'+SY.uid,Date.now()).catch(()=>{})}}
+  if(SY.rep!==day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0)){try{const s=await seal({n:me,d:day,v:APPV,off:OFF.ok?1:0,ios:isIOS()?1:0});if(s){await syPut('/a/st/'+SY.uid,s);SY.rep=day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0);sySave()}}catch(e){}}}
+/* Live-Status: winzige Meldung pro Minute, außerhalb des Listen-Abgleichs – kostet die anderen Geräte nichts */
+let PR={},prT=0;
+function prBeat(){if(!hasAdm()||!SK||!TEAMP||document.visibilityState!=='visible'||!navigator.onLine)return;fetch(syUrlP('pr/'+SY.uid),{method:'PUT',body:String(Date.now())}).catch(()=>{})}
+setInterval(prBeat,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(prBeat,1500)});setTimeout(prBeat,4000);
+async function prLoad(){if(!isAdm()||!TEAMP)return;try{const r=await fetch(syUrlP('pr'),{cache:'no-store'});if(r.ok)PR=await r.json()||{}}catch(e){}}
+const prOn=u=>Date.now()-(PR[u]||0)<130000;
+function prAgo(u){const t=PR[u];if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<60)return 'vor '+Math.max(m,2)+' Min.';if(m<1440)return 'vor '+Math.round(m/60)+' Std.';const d=new Date(t);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'. '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+setInterval(async()=>{if(!$('#adm').hidden&&isAdm()&&document.visibilityState==='visible'){await prLoad();admRender()}},30000);
 async function gapLog(t,q){if(!hasAdm()||!SK||!q||gapN>=30||gapLast===t+q)return;gapLast=t+q;gapN++;try{const s=await seal({t,q,n:syMe(),ts:Date.now()});if(s)await syPut('/a/g/'+rid(12),s)}catch(e){}}
 function gapSearch(q){clearTimeout(gapT);q=q.trim();if(q.length<3)return;gapT=setTimeout(()=>{if($('#q').value.trim()===q&&!$('#res').hidden&&!RES.length&&!PMODE)gapLog('suche',q)},2500)}
 /* Hinweis des Admins an alle: einmal anzeigen */
@@ -1667,15 +1677,16 @@ let admSel=new Set(),admOff=new Set();
 async function admRender(){
   const bx=$('#admbox');if(!isAdm()||!CL){bx.innerHTML='<div class="lempty"><b>Verbindung wird aufgebaut …</b>Der Admin-Bereich braucht Internet.</div>';if(await syInit()){syConnect();sySoon(0)}return}
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#admbox')&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(Date.now()-prT>8000){prT=Date.now();await prLoad()}
   const A=CL.a||{},st=[],now=Date.now(),today=new Date().toISOString().slice(0,10);
   for(const u in (A.st||{})){const key=A.st[u].c;if(!admCache.st[key])admCache.st[key]=await unseal(A.st[u]);const o=admCache.st[key];if(o)st.push(Object.assign({u},o))}
-  st.sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(a.n||'').localeCompare(b.n||''));
+  st.sort((a,b)=>(prOn(b.u)-prOn(a.u))||((PR[b.u]||0)-(PR[a.u]||0))||(b.d||'').localeCompare(a.d||'')||(a.n||'').localeCompare(b.n||''));
   const G=new Map();for(const id in (A.g||{})){const key=A.g[id].c;if(!admCache.g[key])admCache.g[key]=await unseal(A.g[id]);const o=admCache.g[key];if(!o)continue;const kk=o.t+'|'+o.q.toLowerCase();let e=G.get(kk);if(!e){e={t:o.t,q:o.q,n:0,who:new Set(),ts:0,ids:[]};G.set(kk,e)}e.n++;if(o.n)e.who.add(o.n);e.ts=Math.max(e.ts,o.ts);e.ids.push(id)}
-  const gaps=[...G.values()].sort((a,b)=>b.n-a.n||b.ts-a.ts),live=Object.values(CL.pr||{}).filter(t=>now-t<6*60000).length,size=JSON.stringify(CL).length;
+  const gaps=[...G.values()].sort((a,b)=>b.n-a.n||b.ts-a.ts),live=Object.keys(PR).filter(prOn).length,size=JSON.stringify(CL).length;
   const names=new Map(st.map(x=>[x.u,x.n||'(ohne Namen)']));for(const u in USR)if(!names.has(u))names.set(u,USR[u]);
   admSel=new Set([...names.keys()].filter(u=>!admOff.has(u)));
-  let h=`<div class="admh">Nutzer <span>${st.length}</span></div><p class="foot">Heute aktiv: ${st.filter(x=>x.d===today).length} · gerade offen: ${live}</p>`;
-  h+=st.length?'<div class="admt">'+st.map(x=>`<div class="admr"><b>${esc(x.n||'(ohne Namen)')}${x.u===SY.uid?' (du)':''}</b><span>${dDE(x.d)}</span><span class="${x.v===APPV?'':'old'}">${x.v===APPV?'aktuell':'alt'}</span><span>${x.off?'offline ✓':'–'}</span><button data-arm="${x.u}" aria-label="Aus der Auswahl entfernen">✕</button></div>`).join('')+'</div>':'<p class="foot">Noch keine Meldungen. Sie kommen, sobald die Kollegen diese Fassung geöffnet haben.</p>';
+  let h=`<div class="admh">Nutzer <span>${st.length}</span></div><p class="foot">Gerade online: ${live} · heute aktiv: ${st.filter(x=>x.d===today).length}</p>`;
+  h+=st.length?'<div class="admt">'+st.map(x=>`<div class="admr"><b><i class="dot${prOn(x.u)?' on':''}"></i>${esc(x.n||'(ohne Namen)')}${x.u===SY.uid?' (du)':''}</b><span${prOn(x.u)?' class="onl"':''}>${prOn(x.u)?'online':(prAgo(x.u)||dDE(x.d))}</span><span class="${x.v===APPV?'':'old'}">${x.v===APPV?'aktuell':'alt'}</span><span>${x.off?'geladen ✓':'lädt noch'}</span><button data-arm="${x.u}" aria-label="Aus der Auswahl entfernen">✕</button></div>`).join('')+'</div>':'<p class="foot">Noch keine Meldungen. Sie kommen, sobald die Kollegen diese Fassung geöffnet haben.</p>';
   let cur='';try{if(CL.msg&&CL.msg.d){const o=await syDec(JSON.parse(CL.msg.d).t);cur=o&&o.t||''}}catch(e){}
   h+=`<div class="admh">Hinweis an alle</div>${cur?`<p class="foot">Aktuell: „${esc(cur)}“</p>`:''}<textarea id="admmsg" class="admta" rows="3" maxlength="300" placeholder="z. B. Neuer Katalog ab Montag"></textarea><div class="acts"><button id="admsend">An alle senden</button><button id="admunsend"${cur?'':' disabled'}>Zurückziehen</button></div>`;
   h+=`<div class="admh">Fehlt im Katalog <span>${gaps.length}</span>${gaps.length?'<button id="admgclr" class="lrm">alle löschen</button>':''}</div>`+(gaps.length?'<div class="admt">'+gaps.slice(0,60).map((g,i)=>`<div class="admr g"><b>${esc(g.q)}</b><span>${g.t==='scan'?'Scan':'Suche'} · ${g.n}×</span><span>${esc([...g.who].join(', ')||'–')}</span><span>${tmS(g.ts)}</span><button data-agd="${i}" aria-label="Löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Gescannte Nummern, die nicht im Katalog stehen, und Suchen ohne Treffer erscheinen hier.</p>');
@@ -1693,7 +1704,7 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
   if(t.closest('#admlogin')){await admLogin($('#admpw').value);return}
   if(!isAdm())return;
   try{
-  if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
+  if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);fetch(syUrlP('pr/'+u),{method:'DELETE'}).catch(()=>{});delete PR[u];toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
   if(t.closest('#admsend')){const v=$('#admmsg').value.trim();if(!v){toast('Erst einen Text eintippen');return}const d=JSON.stringify({id:rid(8),t:await syEnc({t:v}),ts:Date.now()});await syPut('/msg',{d,sig:await admSign(d)});$('#admmsg').value='';$('#admmsg').blur();toast('Gesendet');return}
   if(t.closest('#admunsend')){await syPut('/msg',null);toast('Zurückgezogen');return}
   if(b=t.closest('[data-agd]')){const g=(admRender.gaps||[])[+b.dataset.agd];if(g)for(const id of g.ids)await syPut('/a/g/'+id,null);return}
@@ -1783,7 +1794,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-8';let lastChk=0;
+const APPV='2026-12-17-9';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
