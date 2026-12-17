@@ -186,6 +186,9 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .jump button{height:46px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;padding:0 18px}
 .foot{color:var(--mute);font-size:13px;margin:4px 0 10px}
 .off{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;margin-top:4px}
+.toast.u{pointer-events:auto;padding-right:8px;display:flex;align-items:center;white-space:nowrap;max-width:94vw}
+.toast.u[hidden]{display:none}
+.toast button{margin-left:8px;height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;color:#151515;font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#151515;color:#fff;padding:10px 16px;border-radius:999px;z-index:95;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 </style>
 <div id="det" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="dtitle">
@@ -212,7 +215,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div class="sh">
     <div class="shh"><h2 id="toctitle">Inhalt</h2><button class="x" data-close>Schließen</button></div>
     <form id="jform" class="jump"><input id="jp" type="number" inputmode="numeric" min="1" placeholder="Seite" aria-label="Seitenzahl"><button>Zu Seite</button></form>
-    <ul class="toc"><li><button id="tocea" hidden><span>Eigene Artikel</span><em></em></button></li></ul>
+    <ul class="toc"><li><button id="tocea" hidden><span>Eigene Artikel</span><em></em></button></li><li><button id="toceatr" hidden><span>Papierkorb · eigene Artikel</span><em></em></button></li></ul>
     <ul id="toclist" class="toc"></ul>
     <p id="foot" class="foot"></p>
     <p id="offst" class="foot"></p>
@@ -343,6 +346,16 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .shrc.on i{background:#1d9b4b;border-color:#1d9b4b}
 .shrc.dis{opacity:.55}.shrc em{font-style:normal;font-size:12.5px;color:var(--mute);font-weight:500}
 .ltabs button.g::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#1d9b4b;margin-left:5px;vertical-align:middle}
+.li.tr{grid-template-columns:minmax(0,1fr) auto;opacity:.9}
+.trb{height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px}
+.trh button#ltrt{border:0;background:transparent;color:var(--mute);font-weight:700;font-size:15px;padding:0}
+.nm{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:24px}
+.nm div{width:100%;max-width:360px}
+.nm h2{font-size:26px;margin:0 0 6px}
+.nm p{color:var(--mute);margin:0 0 16px;line-height:1.4}
+.nm input{display:block;width:100%;height:54px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font-size:18px;background:var(--card);color:var(--ink);margin-bottom:12px}
+.nm button{display:block;width:100%;height:54px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.cpl{max-height:34vh;overflow:auto;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:2px 10px}
 .lbr{font-size:12.5px;color:var(--mute);margin-top:2px}
 .lsum{min-width:44px;text-align:center;font-weight:700;font-size:17px}
 .lhead label{font-size:13px;font-weight:700;color:var(--mute)}
@@ -396,6 +409,25 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
   </div>
 </div>
+<div id="nm" class="nm" hidden role="dialog" aria-modal="true" aria-labelledby="nmt"><div><h2 id="nmt">Wie heißt du?</h2><p>Dein Name steht an deinen Einträgen, und Kollegen finden dich damit zum Teilen von Listen.</p><input id="nmi" maxlength="40" placeholder="Vorname oder Vor- und Nachname" autocomplete="name" enterkeyhint="done"><button id="nmb">Weiter</button></div></div>
+<div id="cpy" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="cpyt">
+  <div class="sh">
+    <div class="shh"><h2 id="cpyt">Übernehmen</h2><button class="x" data-close>Schließen</button></div>
+    <div class="eah" id="cpysrc"></div>
+    <div class="eah">Wohin?</div><div id="cpyto" class="vseg"></div>
+    <div class="eah">Wie?</div><div id="cpymode" class="seg"><button data-m="add" class="on">Dazu</button><button data-m="rep">Ersetzen</button></div>
+    <div id="cpydupb"><div class="eah">Steht ein Artikel dort schon?</div><div id="cpydup" class="seg"><button data-d="max" class="on">Größere Menge</button><button data-d="sum">Addieren</button><button data-d="src">Menge von hier</button></div></div>
+    <div class="eah">Welche Artikel? <button id="cpyall" class="lrm">alle / keine</button></div><div id="cpyitems" class="cpl"></div>
+    <div class="acts one"><button id="cpygo">Übernehmen</button></div>
+  </div>
+</div>
+<div id="eatr" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="eatrt">
+  <div class="sh">
+    <div class="shh"><h2 id="eatrt">Papierkorb · eigene Artikel</h2><button class="x" data-close>Schließen</button></div>
+    <p class="foot">Gelöschte geteilte Artikel bleiben 7 Tage hier. Jeder, der sie sehen durfte, kann sie zurückholen.</p>
+    <div id="eatrbox"></div>
+  </div>
+</div>
 <div id="eaf" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="eatitle">
   <div class="sh">
     <div class="shh"><h2 id="eatitle">Eigener Artikel</h2><button class="x" data-close>Schließen</button></div>
@@ -419,6 +451,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <div class="lhead"><label>Dein Name<input id="lname" maxlength="40" placeholder="für Kollegen sichtbar" autocomplete="off"></label><label>&nbsp;<button id="lren" class="lrenb">Filialen ändern</button></label></div>
     <button id="lshr" class="lshr"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.400 1.800 6 5"/><circle cx="17" cy="9" r="2.500"/><path d="M16.500 14c2.400.2 4 1.700 4.500 4.300"/></svg>Gemeinsam nutzen</button>
     <div id="systat" class="systat" hidden></div>
+    <button id="lcpy" class="lshr" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg>In andere Liste übernehmen</button>
     <div id="lrenbox" class="obox" hidden></div>
     <div id="litems"></div>
     <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button></div>
@@ -456,7 +489,8 @@ function chunk(kind,n){const k=kind+n;let pr=CH.get(k);if(!pr){pr=raw(`${kind}${
 async function part(kind,p){const [n,off,len]=(kind==='b'?D.bo:D.so)[p-1];const u=new Uint8Array(await chunk(kind,n),off,len);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},KEY,u.subarray(12))}
 
 function loading(on,txt,err){$('#load').hidden=!on;$('#loadtxt').textContent=txt||'Katalog wird geladen …';$('#retry').hidden=!err;document.querySelector('.spin').hidden=!!err}
-function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800)}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('u');toast.u=null;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800)}
+function toastU(t,fn){const el=$('#toast');el.innerHTML=esc(t)+' <button id="tundo">Rückgängig</button>';el.classList.add('u');toast.u=fn;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true;toast.u=null},6000)}
 
 async function start(){
   if(!window.crypto||!crypto.subtle){loading(true,'Dieser Browser kann den Katalog leider nicht öffnen. Bitte Safari oder Chrome verwenden.',true);$('#retry').hidden=true;return}
@@ -496,7 +530,7 @@ async function openApp(){
   for(const p in BYPAGE)ROWS[p]=Math.max(1,Math.ceil(BYPAGE[p].length/D.scols));
   for(const [l,a,b] of D.toc)for(let p=a;p<=b;p++)LABEL[p]=l;
   $('#stand').textContent=D.stand;
-  buildList();buildToc();eaApply();updBadge();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
+  buildList();buildToc();eaApply();updBadge();if(!(LIST.name||'').trim()){$('#nm').hidden=false;setTimeout(()=>$('#nmi').focus(),300)}setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
@@ -624,7 +658,7 @@ function openDetail(i,focus){
   const big=$('#dbig');big.setAttribute('style',phStyle(i));const s=SPR.get(p);if(s&&s.url)big.style.backgroundImage=`url("${s.url}")`;else{ensureSprite(p);waitSprite(p,big)}
   $('#dtitle').textContent=d;$('#dnr').textContent='Artikel-Nr. '+nr;
   const rows=[['Zusatz',z],['Größe',g],['VE / UVE',ve+(uve?' / '+uve:'')],['MKTVK',pr?pr+' €':'–','r'],['LM-K',k,'r'],['LM-LSZ',l,'g'],['Köln',ok||'–','r'],['LSZ',ol||'–','g'],['Katalogseite',String(p)]].filter(r=>r[1]!=='');
-  {const ea=IT[i][15]?eaBy(IT[i][15]):null,ob=$('#dorig');if(ea){rows.pop();rows.push(['Art','Eigener Artikel'+(ea.by?' von '+ea.by:'')]);rows.push(['Sichtbar für',ea.sh==='all'?'alle':Array.isArray(ea.sh)&&ea.sh.length?ea.sh.length+' ausgewählte':'nur '+(ea.own===SY.uid?'mich':ea.by||'den Ersteller')]);ob.textContent='Bearbeiten';ob.hidden=ea.own!==SY.uid}else{ob.textContent='Originalseite';ob.hidden=false}}
+  {const ea=IT[i][15]?eaBy(IT[i][15]):null,ob=$('#dorig');if(ea){rows.pop();rows.push(['Art','Eigener Artikel'+(ea.by?' von '+ea.by:'')]);rows.push(['Sichtbar für',ea.sh==='all'?'alle':Array.isArray(ea.sh)&&ea.sh.length?ea.sh.length+' ausgewählte':'nur '+(ea.own===SY.uid?'mich':ea.by||'den Ersteller')]);ob.textContent=ea.own===SY.uid?'Bearbeiten':'Artikel löschen';ob.hidden=false}else{ob.textContent='Originalseite';ob.hidden=false}}
   $('#dl').innerHTML=rows.map(([a,b,c])=>`<dt${c?` class="${c}"`:''}>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
   openOv($('#det'));$('#det .sh').scrollTop=0;
   if(focus)requestAnimationFrame(()=>$('#lbx').scrollIntoView({block:'center'}));
@@ -633,7 +667,7 @@ function waitSprite(p,el){let n=0;const t=setInterval(()=>{const s=SPR.get(p);if
 function onCard(e){const ph=e.target.closest('.card .ph');if(ph){openZoom(+ph.closest('.card').dataset.i);return}const a=e.target.closest('.add');if(a){openDetail(+a.dataset.add,true);return}if(e.target.closest('.orig')){openViewer(+e.target.closest('.orig').dataset.p,-1);return}const c=e.target.closest('.card');if(c)openDetail(+c.dataset.i)}
 $('#list').addEventListener('click',onCard);$('#res').addEventListener('click',onCard);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('card'))openDetail(+e.target.dataset.i)});
-$('#dorig').addEventListener('click',()=>{const i=CUR;if(IT[i][15]){eaEdit(IT[i][15]);return}openViewer(IT[i][11],i)});
+$('#dorig').addEventListener('click',()=>{const i=CUR;if(IT[i][15]){const ea=eaBy(IT[i][15]);if(ea&&ea.own!==SY.uid){const b=$('#dorig');if(b.dataset.c!==ea.id){b.dataset.c=ea.id;b.textContent='Wirklich für alle löschen?';setTimeout(()=>{if(b.dataset.c===ea.id){b.dataset.c='';if(CUR===i&&!$('#det').hidden)b.textContent='Artikel löschen'}},4000);return}b.dataset.c='';eaDelete(ea.id);return}eaEdit(IT[i][15]);return}openViewer(IT[i][11],i)});
 $('#dbig').addEventListener('click',()=>{if(CUR>=0)openZoom(CUR)});
 /* Foto groß: erst das kleine Bild, dann das Originalfoto (640 × 480) nachladen */
 const HINFO={"per": 4, "n": 41, "size": 54410468},HCH=new Map();let ZURL=null,ztok=0;
@@ -808,7 +842,10 @@ function ortUi(){
 function addTxt(i){const e=findL(i);return e&&!e.done?`✓ ${e.q} auf Liste`:'+ Liste'}
 function updBadge(){const n=LIST.items.filter(x=>!x.done).length,b=$('#lcount');b.textContent=n;b.hidden=!n;ortUi()}
 function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEach(b=>{b.textContent=addTxt(i);const e=findL(i);b.classList.toggle('in',!!e&&!e.done)})}
-let LT='fehlt',LQ=1,LVON=-1;
+let LT='fehlt',LQ=1,LVON=-1,TROPEN=false;
+function trRestore(v,id){const L=ortBy(v),e=L&&L.g&&typeof TR!=='undefined'?(TR[L.g]||[]).find(x=>x.id===id):null;if(!e)return;const c=e.c;
+  if(!LIST.items.some(x=>x.k===c[0]&&x.o===L.id)){const src=c[8]?LIST.orte.find(o=>o.g===c[8]):null;LIST.items.push({k:c[0],nr:c[1],d:c[2],z:c[3],q:c[4],t:c[5]==='holen'&&!src?'fehlt':c[5],n:c[6],done:false,von:c[5]==='holen'&&src?src.id:undefined,dr:c[10]?1:undefined,ue:c[11]||undefined,o:L.id,ts:Date.now()})}
+  TR[L.g]=TR[L.g].filter(x=>x.id!==id);saveList();renderList();const i=idxOf(c[0]);if(i>=0)refreshAdd(i);toast('Zurückgeholt')}
 function setSeg(t,von){if(t==='holen'&&LIST.orte.length<2)t='fehlt';LT=t;if(von!==undefined||t==='holen')LVON=vonOk(von===undefined?LVON:von);document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));vonUi($('#lvon'),t,LVON)}
 function setQ(q){LQ=Math.max(1,Math.min(9999,parseInt(q,10)||1));$('#qv').value=LQ}
 function detList(i){const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';$('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le);moreUi(i)}
@@ -839,14 +876,20 @@ $('#ladd').addEventListener('click',()=>{
   e.q=LQ;e.t=LT;e.von=LT==='holen'?LVON:undefined;e.done=false;e.n=$('#lnote').value.trim();
   saveList();refreshAdd(i);renderList();closeOv();toast(`${LQ} × auf der Liste ${ortN(LIST.akt)}${typTxt(LT,LVON)}`);
 });
-$('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i);LIST.items=LIST.items.filter(x=>!(x.k===k&&x.o===LIST.akt));saveList();refreshAdd(i);renderList();closeOv();toast('Von der Liste genommen')});
+/* Entfernen: kurz rückgängig machbar; in gemeinsamen Listen landet es zusätzlich im Papierkorb */
+function listRemove(pred,msg){const rem=LIST.items.filter(pred);if(!rem.length)return;LIST.items=LIST.items.filter(x=>!pred(x));const fresh=()=>{saveList();renderList();rem.forEach(x=>{const i=idxOf(x.k);if(i>=0)refreshAdd(i)})};fresh();
+  toastU(msg,()=>{for(const x of rem)if(!LIST.items.some(y=>y.k===x.k&&y.o===x.o))LIST.items.push(x);fresh();toast('Wieder da')})}
+$('#toast').addEventListener('click',e=>{if(e.target.closest('#tundo')&&toast.u){const f=toast.u;toast.u=null;f()}});
+$('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i),o=LIST.akt;closeOv();listRemove(x=>x.k===k&&x.o===o,'Von der Liste genommen')});
 function renderList(){
   if(!D)return;
   if(document.activeElement!==$('#lname'))$('#lname').value=LIST.name||'';ortUi();orteBox();if(typeof syUi==='function')syUi();
   const S=SECS(),box=$('#litems'),n=secN(S),DN=LIST.items.filter(x=>x.done&&(LVW<0||x.o===LVW));
+  const LG=LVW>=0&&ortBy(LVW)?ortBy(LVW):null,tr=LG&&LG.g&&typeof TR!=='undefined'?(TR[LG.g]||[]):[];
+  $('#lcpy').hidden=!(LVW>=0&&n);
   $('#lclear').textContent=LVW>=0?`Liste ${ortN(LVW)} leeren`:'Alle Listen leeren';
   $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!LIST.items.some(x=>LVW<0||x.o===LVW);
-  if(!n&&!DN.length){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
+  if(!n&&!DN.length&&!tr.length){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
   let h='';
   for(const s of S){
     h+=`<h3 class="lgh${s.t==='holen'||s.t==='ab'?' um':''}">${esc(s.lab)} <span>${s.rows.length}</span></h3>`;
@@ -857,18 +900,23 @@ function renderList(){
   if(!n)h='<div class="lempty"><b>Alles erledigt ✓</b></div>';
   if(DN.length){h+=`<h3 class="lgh">Erledigt <span>${DN.length}</span><button id="lrmdone" class="lrm">Erledigte entfernen</button></h3>`;
     for(const x of DN)h+=`<div class="li done" data-k="${esc(x.k)}" data-o="${x.o}"><button class="lchk on" data-chk aria-label="Doch noch offen">✓</button><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}${LVW<0?` <span class="zu">${esc(ortK(x.o))}</span>`:''}</div><div class="lid">${escw(x.d)}</div></div><div class="lsum">${x.q}</div></div>`}
+  if(tr.length){h+=`<h3 class="lgh trh"><button id="ltrt">Papierkorb <span>${tr.length}</span> ${TROPEN?'▾':'▸'}</button>${TROPEN&&(LG.gown||SY.uid)===SY.uid?'<button id="ltrclr" class="lrm">leeren</button>':''}</h3>`;
+    if(TROPEN){h+='<p class="foot">Entfernte Artikel bleiben 7 Tage hier. Jeder kann sie zurückholen.</p>';for(const e of tr)h+=`<div class="li tr"><div class="lib"><div class="lin">${esc(e.c[1])}${e.c[3]?` <span class="zu">${esc(e.c[3])}</span>`:''} · ${e.c[4]} ×</div><div class="lid">${escw(e.c[2])}</div><div class="lwho">entfernt von ${esc(e.by||'?')} · ${tmS(e.ts)}</div></div><button class="trb" data-trb="${e.id}">Zurückholen</button></div>`}}
   box.innerHTML=h;
   box.querySelectorAll('.li[data-p]').forEach(el=>{cio.observe(el);const s=SPR.get(+el.dataset.p);if(s&&s.url)el.querySelector('.ph').style.backgroundImage=`url("${s.url}")`});
 }
 $('#litems').addEventListener('click',e=>{
-  if(e.target.closest('#lrmdone')){LIST.items=LIST.items.filter(x=>!(x.done&&(LVW<0||x.o===LVW)));saveList();renderList();toast('Erledigte entfernt');return}
+  if(e.target.closest('#lrmdone')){listRemove(x=>!!x.done&&(LVW<0||x.o===LVW),'Erledigte entfernt');return}
+  if(e.target.closest('#ltrt')){TROPEN=!TROPEN;renderList();return}
+  if(e.target.closest('#ltrclr')){const b=e.target.closest('#ltrclr');if(b.dataset.c){syTrashClear(ortBy(LVW).g)}else{b.dataset.c=1;b.textContent='Wirklich?'}return}
+  {const tb=e.target.closest('[data-trb]');if(tb){trRestore(LVW,tb.dataset.trb);return}}
   const row=e.target.closest('.li');if(!row)return;const k=row.dataset.k,ro=+row.dataset.o,i=idxOf(k);
   if(row.dataset.ro){if(i>=0&&e.target.closest('.ph'))openZoom(i);return}
   const x=LIST.items.find(y=>y.k===k&&y.o===ro);if(!x)return;
   if(e.target.closest('[data-chk]')){x.done=!x.done;saveList();renderList();if(i>=0)refreshAdd(i);toast(x.done?'Erledigt ✓':'Wieder offen');return}
   if(row.classList.contains('done'))return;
   const qb=e.target.closest('[data-q]');
-  if(qb){const nq=x.q+(+qb.dataset.q);if(nq<1){LIST.items=LIST.items.filter(y=>y!==x);toast('Von der Liste genommen')}else x.q=nq;saveList();renderList();if(i>=0)refreshAdd(i);return}
+  if(qb){const nq=x.q+(+qb.dataset.q);if(nq<1){listRemove(y=>y===x,'Von der Liste genommen');return}x.q=nq;saveList();renderList();if(i>=0)refreshAdd(i);return}
   if(i>=0&&e.target.closest('.ph')){openZoom(i);return}
   if(i>=0){if(LIST.akt!==ro)setOrt(ro);openDetail(i,true)}
 });
@@ -951,7 +999,7 @@ $('#lprint').addEventListener('click',async()=>{
 });
 let clr=0;$('#lclear').addEventListener('click',()=>{const b=$('#lclear');
   if(Date.now()-clr>3000){clr=Date.now();b.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{if(Date.now()-clr>=2900)renderList()},3000);return}
-  const ids=LIST.items.map(x=>idxOf(x.k));LIST.items=LVW>=0?LIST.items.filter(x=>x.o!==LVW):[];saveList();renderList();ids.forEach(i=>{if(i>=0)refreshAdd(i)});clr=0;renderList();toast('Liste geleert');
+  clr=0;const v=LVW;listRemove(x=>v<0||x.o===v,'Liste geleert');
 });
 
 /* Original-PDF: verschluesselt in Teilen, wird im Geraet wieder zusammengesetzt */
@@ -1254,6 +1302,34 @@ function ocrScan(src,sw,sh){
   return ocrDecide(ST);
 }
 
+/* Name: einmal beim ersten Start, damit Einträge einen Namen tragen und Kollegen einen zum Teilen finden */
+function nmSave(){const v=$('#nmi').value.trim();if(v.length<2){toast('Bitte deinen Namen eintragen');$('#nmi').focus();return}LIST.name=v;saveList();$('#nm').hidden=true;renderList();toast('Hallo '+v)}
+$('#nmb').addEventListener('click',nmSave);$('#nmi').addEventListener('keydown',e=>{if(e.key==='Enter')nmSave()});
+/* Übernehmen: eine Liste in eine andere einspielen – nur von Hand, die Quelle bleibt wie sie ist */
+let CP={to:-2,mode:'add',dup:'max',sel:new Set()};
+function cpyRows(){return LIST.items.filter(x=>x.o===LVW&&!x.done)}
+function cpyRender(){const src=ortBy(LVW);if(!src)return;$('#cpysrc').textContent=`Aus „${src.n}“${src.g?' (gemeinsam)':''}`;
+  const ts=LIST.orte.filter(L=>L.id!==LVW);if(CP.to!==-1&&!ts.find(L=>L.id===CP.to))CP.to=ts.length?ts[0].id:-1;
+  $('#cpyto').innerHTML=ts.map(L=>`<button data-to="${L.id}" class="${L.id===CP.to?'on':''}">${esc(L.n)}${L.g?' ●':''}</button>`).join('')+`<button data-to="-1" class="${CP.to===-1?'on':''}">+ Neue eigene Liste</button>`;
+  document.querySelectorAll('#cpymode button').forEach(b=>b.classList.toggle('on',b.dataset.m===CP.mode));document.querySelectorAll('#cpydup button').forEach(b=>b.classList.toggle('on',b.dataset.d===CP.dup));
+  $('#cpydupb').hidden=CP.mode!=='add'||CP.to===-1;
+  const rows=cpyRows();$('#cpyitems').innerHTML=rows.map(x=>`<button class="shrc${CP.sel.has(x.k)?' on':''}" data-ck="${esc(x.k)}"><i>${CP.sel.has(x.k)?'✓':''}</i>${x.q} × ${esc(x.nr)} ${esc(x.d)}${x.z?' ('+esc(x.z)+')':''}</button>`).join('');
+  const n=rows.filter(x=>CP.sel.has(x.k)).length;$('#cpygo').textContent=n?`${n} Artikel übernehmen`:'Nichts ausgewählt';$('#cpygo').disabled=!n}
+$('#lcpy').addEventListener('click',()=>{CP.sel=new Set(cpyRows().map(x=>x.k));CP.mode='add';CP.dup='max';CP.to=-2;openOv($('#cpy'));cpyRender()});
+$('#cpy').addEventListener('click',e=>{let b;
+  if(b=e.target.closest('[data-to]')){CP.to=+b.dataset.to;cpyRender()}
+  else if(b=e.target.closest('[data-m]')){CP.mode=b.dataset.m;cpyRender()}
+  else if(b=e.target.closest('[data-d]')){CP.dup=b.dataset.d;cpyRender()}
+  else if(b=e.target.closest('[data-ck]')){const k=b.dataset.ck;if(CP.sel.has(k))CP.sel.delete(k);else CP.sel.add(k);cpyRender()}
+  else if(e.target.closest('#cpyall')){const r=cpyRows();CP.sel=CP.sel.size?new Set():new Set(r.map(x=>x.k));cpyRender()}});
+$('#cpygo').addEventListener('click',()=>{
+  const src=ortBy(LVW),rows=cpyRows().filter(x=>CP.sel.has(x.k));if(!src||!rows.length)return;let T=CP.to===-1?null:ortBy(CP.to);
+  if(!T){if(LIST.orte.length>=12){toast('Mehr als 12 Listen gehen nicht');return}T={id:LIST.nid++,n:src.n+' (meine)'};LIST.orte.push(T)}
+  if(CP.mode==='rep')LIST.items=LIST.items.filter(x=>x.o!==T.id);
+  let neu=0,gl=0;for(const x of rows){const ex=LIST.items.find(y=>y.k===x.k&&y.o===T.id);
+    if(ex){gl++;ex.q=ex.done?x.q:CP.dup==='sum'?ex.q+x.q:CP.dup==='src'?x.q:Math.max(ex.q,x.q);ex.done=false;if(x.dr)ex.dr=1;if(x.n&&!ex.n)ex.n=x.n}
+    else{neu++;const c={k:x.k,nr:x.nr,d:x.d,z:x.z,q:x.q,t:x.t||'fehlt',n:x.n||'',dr:x.dr,o:T.id,ts:Date.now()};if(c.t==='holen'){if(ortBy(x.von)&&x.von!==T.id)c.von=x.von;else c.t='fehlt'}LIST.items.push(c)}}
+  closeOv();setOrt(T.id);toast(`${neu} neu${gl?', '+gl+' angepasst':''} in „${T.n}“`)});
 /* Eigene Artikel: selbst angelegte Artikel, die nicht im Katalog stehen – in Suche, Scan und Listen wie Katalog-Artikel */
 const EAKEY='katalog-eigene-1',EANOPH='url(data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60"><rect width="80" height="60" fill="#eee"/><path d="M28 22h24v16H28z" fill="none" stroke="#aaa" stroke-width="2"/><circle cx="40" cy="30" r="4.500" fill="none" stroke="#aaa" stroke-width="2"/></svg>').replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+')';
 let EA={items:[]},N0=0;try{const x=JSON.parse(LS.get(EAKEY)||'null');if(x&&Array.isArray(x.items))EA=x}catch(e){}
@@ -1316,7 +1392,9 @@ $('#easave').addEventListener('click',()=>{
 function confirmNr(nr){if(confirmNr.t===nr)return true;confirmNr.t=nr;toast('Diese Nummer gibt es schon im Katalog – zum Trotzdem-Speichern noch einmal tippen');return false}
 let eadl=0;
 $('#eadel').addEventListener('click',()=>{const b=$('#eadel');if(Date.now()-eadl>4000){eadl=Date.now();b.textContent='Wirklich löschen?';setTimeout(()=>{b.textContent='Artikel löschen'},4000);return}
-  eadl=0;b.textContent='Artikel löschen';const a=eaBy(EAE);if(!a)return;a.del=1;a.ph='';a.ts=Date.now();a.dirty=1;eaSave();eaApply();if(typeof sySoon==='function')sySoon();closeOv();if(!$('#det').hidden)closeOv();toast('Eigener Artikel gelöscht')});
+  eadl=0;b.textContent='Artikel löschen';eaDelete(EAE)});
+/* Löschen darf jeder, der den Artikel sieht – er verschwindet dann bei allen */
+function eaDelete(id){const a=eaBy(id);if(!a)return;a.del=1;a.ph='';a.ts=Date.now();a.dirty=1;eaSave();eaApply();if(typeof sySoon==='function')sySoon();while(OPEN.length)closeOv();toast('Eigener Artikel gelöscht')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eanew]');if(!b)return;const nr=b.dataset.eanew||'';[...document.querySelectorAll('.ov:not([hidden])')].forEach(()=>closeOv());setTimeout(()=>eaEdit(null,nr?{nr}:null),60)});
 
 /* Gemeinsame Listen: ausgewählte Filialen live mit Kollegen teilen (verschlüsselt, Abgleich über einen kleinen Online-Speicher) */
@@ -1357,11 +1435,16 @@ function syId(k){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<k.length;i++){const
 function syC(x){let vb='',vn='';if(x.t==='holen'){const s=ortBy(x.von);vb=s?(s.g||''):(x.vb||'');vn=s?s.n:(x.vn||'')}const a=[x.k,x.nr,x.d,x.z||'',x.q,x.t||'fehlt',x.n||'',x.done?1:0,vb,vn];if(x.dr||x.ue)a.push(x.dr?1:0,x.ue||'');return JSON.stringify(a)}
 const syMe=()=>(LIST.name||'').trim();
 const syMine=sp=>sp&&(sp.own===SY.uid||!!sp.all||(sp.mem||[]).includes(SY.uid));
-let SPC={},USR={};
+let SPC={},USR={},TR={},EATR=[];
+/* Papierkorb einer gemeinsamen Liste leeren (nur wer sie angelegt hat) */
+async function syTrashClear(bid){const me=syMe();try{for(const e of (TR[bid]||[]))await syPut('/s/'+bid+'/i/'+e.id,await syEnc({del:1,ts:Date.now(),by:me}));TR[bid]=[];renderList();toast('Papierkorb geleert')}catch(e){toast('Dafür braucht es Internet')}}
+function eatrRender(){$('#eatrbox').innerHTML=EATR.length?EATR.map(e=>`<div class="li tr"><div class="lib"><div class="lin">${esc(e.a.nr||'ohne Nummer')}</div><div class="lid">${esc(e.a.d||'')}</div><div class="lwho">gelöscht von ${esc(e.by||'?')} · ${tmS(e.ts)}</div></div><button class="trb" data-ear="${e.id}">Zurückholen</button></div>`).join(''):'<div class="lempty"><b>Der Papierkorb ist leer.</b></div>'}
+$('#toceatr').addEventListener('click',()=>{closeOv();setTimeout(()=>{openOv($('#eatr'));eatrRender()},80)});
+$('#eatrbox').addEventListener('click',async ev=>{const b=ev.target.closest('[data-ear]');if(!b)return;const e=EATR.find(x=>x.id===b.dataset.ear);if(!e)return;b.disabled=true;try{await syPut('/e/'+e.id,await syEnc({a:e.a,ts:Date.now()}));toast('Zurückgeholt');sySoon(0)}catch(x){b.disabled=false;toast('Dafür braucht es Internet')}});
 async function syRun(){
   if(!SK){syStart();return}
   if(!CL||!syOn){syUi();return}
-  if(syBusy){syAgain=true;return}syBusy=true;let touched=false,pushed=false;
+  if(syBusy){syAgain=true;return}syBusy=true;let touched=false,pushed=false,trCh=false;
   try{
     /* Namensliste */
     const U={};for(const id in (CL.u||{})){const o=await syDec(CL.u[id]);if(o&&o.n)U[id]=o.n}USR=U;
@@ -1373,8 +1456,7 @@ async function syRun(){
     for(const bid of (SY.leave||[]).slice()){const sp=S[bid];try{if(sp&&(sp.mem||[]).includes(SY.uid))await syPut('/s/'+bid+'/m',await syEnc({...sp,mem:sp.mem.filter(u=>u!==SY.uid),t:Date.now()}));SY.leave=SY.leave.filter(b=>b!==bid);delete SY.sh[bid];delete SY.pend[bid];sySave()}catch(e){}delete S[bid]}
     /* Filialen, die mir neu geteilt wurden */
     for(const bid in S){const sp=S[bid];if(!syMine(sp))continue;let L=LIST.orte.find(o=>o.g===bid);
-      if(!L){const nm=(sp.n||'').trim().toLowerCase();L=LIST.orte.find(o=>!o.g&&(o.n||'').trim().toLowerCase()===nm); /* gleichnamige eigene Filiale übernehmen statt doppelt anlegen */
-        if(L)L.g=bid;else{L={id:LIST.nid++,n:sp.n||'Filiale',g:bid};LIST.orte.push(L)}SY.sh[bid]={_n:sp.n,_t:sp.t,_m:mstr(sp.all,sp.mem)};L.gmem=sp.mem||[];L.gall=sp.all?1:undefined;L.gown=sp.own;touched=true;if(sp.own!==SY.uid)toast(`${USR[sp.own]||'Kollege'} teilt „${L.n}“ mit dir`)}}
+      if(!L){L={id:LIST.nid++,n:sp.n||'Filiale',g:bid};LIST.orte.push(L); /* immer als eigener Reiter – eigene Listen bleiben unberührt */SY.sh[bid]={_n:sp.n,_t:sp.t,_m:mstr(sp.all,sp.mem)};L.gmem=sp.mem||[];L.gall=sp.all?1:undefined;L.gown=sp.own;touched=true;if(sp.own!==SY.uid)toast(`${USR[sp.own]||'Kollege'} teilt „${L.n}“ mit dir`)}}
     for(const L of LIST.orte.slice()){if(!L.g)continue;const bid=L.g,sp=S[bid],sh=SY.sh[bid]=SY.sh[bid]||{};
       if(!sp||!syMine(sp)){ /* noch nicht hochgeladen → anlegen; sonst wurde das Teilen beendet → eigene Kopie */
         if(L.gnew){try{const t=Date.now();await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:SY.uid,mem:L.gmem||[],all:L.gall?1:0,t}));sh._n=L.n;sh._t=t;sh._m=mstr(L.gall,L.gmem);delete L.gnew;touched=true}catch(e){}}
@@ -1388,22 +1470,24 @@ async function syRun(){
       /* Artikel */
       const R=CL.s[bid].i||{},pend=SY.pend[bid]=SY.pend[bid]||{},loc=new Map();
       for(const x of LIST.items)if(x.o===L.id)loc.set(syId(x.k),x);
-      const ids=new Set([...Object.keys(R),...loc.keys(),...Object.keys(sh).filter(k=>k[0]!=='_')]);
+      const ids=new Set([...Object.keys(R),...loc.keys(),...Object.keys(sh).filter(k=>k[0]!=='_')]),trN=[],now=Date.now();
       for(const id of ids){
         const l=loc.get(id),s=sh[id],lc=l?syC(l):null,sc=s?s.c:null,r=R[id]?await syDec(R[id]):null;
         const lch=lc!==sc,rch=!!r&&(!s||r.ts!==s.ts);
+        if(r&&r.del&&!l){if(r.c&&r.ts>now-7*864e5)trN.push({id,c:r.c,ts:r.ts,by:r.by});else if(r.ts<now-30*864e5&&sp.own===SY.uid){syPut('/s/'+bid+'/i/'+id,null).catch(()=>{})}}
         if(rch&&(!lch||r.ts>=(pend[id]||0))){
-          if(r.del){if(l){LIST.items=LIST.items.filter(y=>y!==l);touched=true}sh[id]={c:null,ts:r.ts}}
+          if(r.del){if(l){LIST.items=LIST.items.filter(y=>y!==l);touched=true;if(r.c&&r.ts>now-7*864e5)trN.push({id,c:r.c,ts:r.ts,by:r.by})}sh[id]={c:null,ts:r.ts}}
           else{const c=r.c,src=c[8]?LIST.orte.find(o=>o.g===c[8]):null,x=l||{o:L.id,ts:r.ts};
             x.k=c[0];x.nr=c[1];x.d=c[2];x.z=c[3];x.q=c[4];x.t=c[5];x.n=c[6];x.done=!!c[7];x.von=c[5]==='holen'&&src?src.id:undefined;x.vn=c[5]==='holen'?c[9]:undefined;x.vb=c[5]==='holen'?c[8]:undefined;x.dr=c[10]?1:undefined;x.ue=c[11]||undefined;x.by=r.by;x.mt=r.ts;
             if(!l)LIST.items.push(x);touched=true;sh[id]={c:syC(x),ts:r.ts}}
           delete pend[id];
         }else if(lch){
           const key=bid+'/'+id;if(syFly.has(key))continue;pend[id]=pend[id]||Date.now();const ts=pend[id];syFly.add(key);
-          try{await syPut('/s/'+bid+'/i/'+id,await syEnc(l?{c:JSON.parse(lc),ts,by:me}:{del:1,ts,by:me}));sh[id]={c:lc,ts};delete pend[id];if(l){l.by=me;l.mt=ts;pushed=true}}catch(e){}
+          try{await syPut('/s/'+bid+'/i/'+id,await syEnc(l?{c:JSON.parse(lc),ts,by:me}:{del:1,c:sc?JSON.parse(sc):undefined,ts,by:me}));sh[id]={c:lc,ts};delete pend[id];if(l){l.by=me;l.mt=ts;pushed=true}}catch(e){}
           syFly.delete(key);
         }
       }
+      trN.sort((a,b)=>b.ts-a.ts);if(JSON.stringify(trN)!==JSON.stringify(TR[bid]||[])){TR[bid]=trN;trCh=true}
     }
     /* eigene Artikel: geändert wird nur vom Ersteller, sichtbar für alle oder Ausgewählte; Fotos liegen getrennt */
     {const E=CL.e||{};let eaCh=false,eaNew=0,eaWho='';const ids=new Set([...Object.keys(E),...EA.items.map(a=>a.id)]);
@@ -1411,7 +1495,8 @@ async function syRun(){
         if(l&&l.dirty&&(!r||l.ts>=r.ts)){
           const shared=l.sh==='all'||Array.isArray(l.sh)&&l.sh.length;
           if(!shared&&!r&&!l.del){delete l.dirty;delete l.phd;eaCh=true;continue}   /* nur für mich: bleibt auf dem Gerät */
-          try{if(l.del||!shared){await syPut('/e/'+id,l.del||r?await syEnc({del:1,ts:l.ts,own:l.own}):null);await fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}
+          try{if(l.del){const a={};for(const k of ['id','nr','d','z','g','pr','ve','uve','ok','ol','own','by','sh','pv'])if(l[k]!==undefined)a[k]=l[k];await syPut('/e/'+id,r||shared?await syEnc({del:1,ts:l.ts,own:l.own,by:me,a:shared?a:undefined}):null);if(!shared)await fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}
+            else if(!shared){await syPut('/e/'+id,r?await syEnc({del:1,ts:l.ts,own:l.own}):null);await fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}
             else{if(l.phd||!r){const pr=await fetch(syUrlP(id),{method:l.ph?'PUT':'DELETE',body:l.ph?JSON.stringify(await syEnc({ph:l.ph})):undefined});if(!pr.ok)throw 0}
               const a={};for(const k of ['id','nr','d','z','g','pr','ve','uve','ok','ol','own','by','sh','pv'])if(l[k]!==undefined)a[k]=l[k];await syPut('/e/'+id,await syEnc({a,ts:l.ts}))}
             delete l.dirty;delete l.phd;if(l.del)EA.items=EA.items.filter(x=>x!==l);eaCh=true}catch(e){}
@@ -1424,8 +1509,11 @@ async function syRun(){
       }
       /* nicht mehr für mich sichtbar (Ersteller hat die Auswahl geändert) */
       for(const l of EA.items.slice())if(l.own!==SY.uid&&!l.dirty&&(!E[l.id]||!eaVis(l))){EA.items=EA.items.filter(x=>x!==l);eaCh=true}
+      {const t=[],now=Date.now();for(const id in E){const r=await syDec(E[id]);if(!r||!r.del)continue;if(r.a&&r.ts>now-7*864e5&&eaVis(r.a)&&!eaBy(id))t.push({id,a:r.a,ts:r.ts,by:r.by});else if(r.ts<now-30*864e5&&r.own===SY.uid){syPut('/e/'+id,null).catch(()=>{});fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}}
+        t.sort((a,b)=>b.ts-a.ts);EATR=t;const tb=$('#toceatr');if(tb){tb.hidden=!t.length;tb.querySelector('em').textContent=t.length+' Artikel'}if(!$('#eatr').hidden)eatrRender()}
       if(eaCh){eaSave();eaApply()}if(eaNew)toast(eaNew===1?`Neuer eigener Artikel von ${eaWho}`:`${eaNew} neue eigene Artikel`)}
     sySave();
+    if(trCh&&!touched&&!$('#lst').hidden)renderList();
     if(pushed&&!touched){LS.set(LKEY,JSON.stringify(LIST));if(!$('#lst').hidden)renderList()}
     if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
       document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});renderList()}
@@ -1542,7 +1630,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-3';let lastChk=0;
+const APPV='2026-12-17-5';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
