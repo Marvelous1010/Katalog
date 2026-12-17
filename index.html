@@ -202,6 +202,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
       <div class="qty"><button id="qm" aria-label="Weniger">−</button><input id="qv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qp" aria-label="Mehr">+</button><span id="qh"></span></div>
       <input id="lnote" class="lnote" maxlength="120" placeholder="Notiz (optional)" autocomplete="off">
       <div id="lbtns" class="acts one"><button id="ladd">Auf die Liste</button><button id="ldel" hidden>Entfernen</button></div>
+      <div id="lmore" class="lmore" hidden><div class="lmk"><button id="ldr">Dringend</button><button id="lue">Übernehme ich</button></div><div id="lmv" class="lmv2"></div></div>
     </div>
     <dl id="dl" class="dl"></dl>
     <div class="acts"><button id="dorig">Originalseite</button><button id="dcopy">Nr. kopieren</button></div>
@@ -341,6 +342,20 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .lin{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .lid{font-size:15px;line-height:1.25;overflow-wrap:break-word}
 .lno{font-size:13px;color:var(--mute)}
+.lmore{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.lmk{display:flex;gap:6px;margin-bottom:10px}
+.lmk button,.lmv2 button{flex:1;min-width:0;height:42px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--ink);padding:0 10px}
+.lmk button.on{background:var(--red);border-color:var(--red);color:#fff}
+#lue.on{background:#1d9b4b;border-color:#1d9b4b}
+.lmv2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lmv2 span{flex:0 0 100%;font-size:13px;color:var(--mute)}
+.lmv2 button{flex:0 1 auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chip{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--line);color:var(--ink)}
+.chip.dr{background:var(--red);color:#fff}
+.chip.ue{background:#1d9b4b;color:#fff}
+.li.dr{box-shadow:inset 3px 0 0 var(--red);padding-left:6px}
+.lwho{font-size:11.5px;color:var(--mute);margin-top:2px}
 .lq{display:flex;align-items:center;gap:4px}
 .lq button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:20px;font-weight:700}
 .lq span{min-width:30px;text-align:center;font-weight:800;font-size:17px}
@@ -570,7 +585,7 @@ $('#qx').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()
 
 /* Overlays */
 const OPEN=[];let skipPop=0;try{history.scrollRestoration='manual'}catch(e){}
-function openOv(el){el.hidden=false;let pushed=false;try{history.pushState({ov:OPEN.length+1},'');pushed=true}catch(e){}OPEN.push([el,pushed]);document.body.style.overflow='hidden'}
+function openOv(el){if(el.classList.contains('ov'))el.style.zIndex=50+OPEN.length;el.hidden=false;let pushed=false;try{history.pushState({ov:OPEN.length+1},'');pushed=true}catch(e){}OPEN.push([el,pushed]);document.body.style.overflow='hidden'}
 function closeOv(fromPop){const x=OPEN.pop();if(!x)return;const [el,pushed]=x;el.hidden=true;if(el.id==='viewer')clearViewer();if(!OPEN.length)document.body.style.overflow='';if(!fromPop&&pushed){skipPop++;try{history.back()}catch(e){skipPop--}}}
 addEventListener('popstate',()=>{if(skipPop){skipPop--;return}if(OPEN.length)closeOv(true)});
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv()}));
@@ -580,6 +595,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&OPEN.length)closeOv()});
 let CUR=-1;
 function openDetail(i,focus){
   CUR=i;const [nr,d,z,g,ve,uve,pr,k,l,ok,ol,p]=IT[i];
+  moreUi(i);
   const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';
   $('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le);$('#qh').textContent=`VE/UVE ${ve}${uve?' / '+uve:''}`;
   const big=$('#dbig');big.setAttribute('style',phStyle(i));const s=SPR.get(p);if(s&&s.url)big.style.backgroundImage=`url("${s.url}")`;else{ensureSprite(p);waitSprite(p,big)}
@@ -747,12 +763,14 @@ function SECS(){
     for(const L of LIST.orte){if(L.id===LVW)continue;const r=open.filter(x=>x.t==='holen'&&x.von===LVW&&x.o===L.id);if(r.length)S.push({t:'ab',lab:`Abgeben an ${L.n}`,rows:r.map(x=>({...x,ro:1}))})}
   }else{
     for(const [t,lab] of TYPES){const m=new Map();
-      for(const x of open){if(ty(x)!==t)continue;let e=m.get(x.k);if(!e){e={k:x.k,nr:x.nr,d:x.d,z:x.z,t,q:0,n:'',qs:new Map(),ro:1,o:-1};m.set(x.k,e)}e.q+=x.q;e.qs.set(x.o,(e.qs.get(x.o)||0)+x.q);if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
+      for(const x of open){if(ty(x)!==t)continue;let e=m.get(x.k);if(!e){e={k:x.k,nr:x.nr,d:x.d,z:x.z,t,q:0,n:'',qs:new Map(),ro:1,o:-1};m.set(x.k,e)}e.q+=x.q;if(x.dr)e.dr=1;e.qs.set(x.o,(e.qs.get(x.o)||0)+x.q);if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
       const r=[...m.values()];r.forEach(e=>e.br=LIST.orte.filter(L=>e.qs.get(L.id)).map(L=>`${ortK(L.id)} ${e.qs.get(L.id)}`).join(' · '));if(r.length)S.push({t,lab,rows:r})}
     for(const A of LIST.orte)for(const B of LIST.orte){if(A.id===B.id)continue;const r=open.filter(x=>x.t==='holen'&&x.von===A.id&&x.o===B.id);if(r.length)S.push({t:'holen',lab:`${A.n} gibt ab an ${B.n}`,rows:r.map(x=>({...x,ro:1}))})}
     const r0=open.filter(x=>x.t==='holen'&&(!ortBy(x.von)||x.von===x.o));if(r0.length)S.push({t:'holen',lab:'Aus anderer Filiale holen',rows:r0.map(x=>({...x,ro:1,br:ortK(x.o)}))});
   }
+  S.forEach(s=>s.rows.sort((a,b)=>(b.dr?1:0)-(a.dr?1:0)));
   return S}
+const tmS=t=>{if(!t)return '';const d=new Date(t),n=new Date(),p=v=>String(v).padStart(2,'0');return d.toDateString()===n.toDateString()?`${p(d.getHours())}:${p(d.getMinutes())}`:`${p(d.getDate())}.${p(d.getMonth()+1)}.`};
 const secN=S=>S.reduce((a,s)=>a+s.rows.length,0);
 function vonUi(el,t,von){const others=LIST.orte.filter(L=>L.id!==LIST.akt);el.hidden=t!=='holen'||!others.length;
   el.innerHTML=others.map(L=>`<button data-von="${L.id}" class="${L.id===von?'on':''}">aus ${esc(L.n)}</button>`).join('')}
@@ -768,7 +786,17 @@ function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEac
 let LT='fehlt',LQ=1,LVON=-1;
 function setSeg(t,von){if(t==='holen'&&LIST.orte.length<2)t='fehlt';LT=t;if(von!==undefined||t==='holen')LVON=vonOk(von===undefined?LVON:von);document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));vonUi($('#lvon'),t,LVON)}
 function setQ(q){LQ=Math.max(1,Math.min(9999,parseInt(q,10)||1));$('#qv').value=LQ}
-function detList(i){const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';$('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le)}
+function detList(i){const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';$('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le);moreUi(i)}
+/* Markieren und Verschieben – nur für Artikel, die schon auf der Liste stehen */
+function moreUi(i){const e=findL(i),bx=$('#lmore');bx.hidden=!e;if(!e)return;$('#ldr').classList.toggle('on',!!e.dr);$('#ldr').textContent=e.dr?'Dringend ✓':'Dringend';
+  const me=(LIST.name||'').trim();$('#lue').classList.toggle('on',!!e.ue);$('#lue').textContent=e.ue?(e.ue===me?'Übernehme ich ✓':'Übernimmt '+e.ue):'Übernehme ich';
+  const ot=LIST.orte.filter(L=>L.id!==LIST.akt);$('#lmv').innerHTML=ot.length?'<span>Verschieben nach:</span>'+ot.map(L=>`<button data-mv="${L.id}">${esc(L.n)}</button>`).join(''):''}
+$('#ldr').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;e.dr=e.dr?undefined:1;saveList();renderList();moreUi(CUR)});
+$('#lue').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;const me=(LIST.name||'').trim();if(!e.ue&&!me){toast('Erst deinen Namen in der Liste eintragen');return}e.ue=e.ue?undefined:me;saveList();renderList();moreUi(CUR)});
+$('#lmv').addEventListener('click',ev=>{const b=ev.target.closest('[data-mv]');if(!b)return;const i=CUR,e=findL(i),to=+b.dataset.mv;if(!e||!ortBy(to))return;
+  const ex=LIST.items.find(x=>x.k===e.k&&x.o===to);
+  if(ex){ex.q=(ex.done?0:ex.q)+e.q;ex.done=false;if(e.dr)ex.dr=1;if(e.n&&!ex.n)ex.n=e.n;LIST.items=LIST.items.filter(x=>x!==e)}else{e.o=to;if(e.t==='holen'&&e.von===to){e.t='fehlt';e.von=undefined}}
+  saveList();refreshAdd(i);renderList();closeOv();toast(`Nach ${ortN(to)} verschoben`)});
 function setOrt(o){LIST.akt=o;LVW=o;saveList();
   document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});
   if(CUR>=0&&!$('#det').hidden)detList(CUR);
@@ -798,7 +826,8 @@ function renderList(){
   for(const s of S){
     h+=`<h3 class="lgh${s.t==='holen'||s.t==='ab'?' um':''}">${esc(s.lab)} <span>${s.rows.length}</span></h3>`;
     for(const x of s.rows){const i=idxOf(x.k);
-      h+=`<div class="li${x.ro?'':' ck'}" data-k="${esc(x.k)}" data-o="${x.o}"${x.ro?' data-ro="1"':''}${i>=0?` data-p="${IT[i][11]}"`:''}>${x.ro?'':'<button class="lchk" data-chk aria-label="Erledigt"></button>'}<div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.br?`<div class="lbr">${esc(x.br)}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}</div>${x.ro?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
+      const og=x.o>=0&&ortBy(x.o)&&ortBy(x.o).g;
+      h+=`<div class="li${x.ro?'':' ck'}${x.dr?' dr':''}" data-k="${esc(x.k)}" data-o="${x.o}"${x.ro?' data-ro="1"':''}${i>=0?` data-p="${IT[i][11]}"`:''}>${x.ro?'':'<button class="lchk" data-chk aria-label="Erledigt"></button>'}<div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.br?`<div class="lbr">${esc(x.br)}</div>`:''}${x.dr||x.ue?`<div class="chips">${x.dr?'<span class="chip dr">dringend</span>':''}${x.ue?`<span class="chip ue">übernimmt ${esc(x.ue)}</span>`:''}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}${og&&x.by?`<div class="lwho">${esc(x.by)} · ${tmS(x.mt)}</div>`:''}</div>${x.ro?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
   }
   if(!n)h='<div class="lempty"><b>Alles erledigt ✓</b></div>';
   if(DN.length){h+=`<h3 class="lgh">Erledigt <span>${DN.length}</span><button id="lrmdone" class="lrm">Erledigte entfernen</button></h3>`;
@@ -838,7 +867,7 @@ function listText(){
   const S=SECS();let t=`Bestell-Liste ${lvName()} – ${today()}`;
   if(LIST.name)t+=`\nvon ${LIST.name}`;
   for(const s of S){t+=`\n\n${s.lab.toUpperCase()} (${s.rows.length})`;
-    for(const x of s.rows)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${x.br?' ['+x.br+']':''}${x.n?' – '+x.n:''}`}
+    for(const x of s.rows)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${x.br?' ['+x.br+']':''}${x.dr?' [DRINGEND]':''}${x.ue?' [übernimmt '+x.ue+']':''}${x.n?' – '+x.n:''}`}
   return t+`\n\n${secN(S)} Artikel · Katalog Stand ${D.stand}`;
 }
 function listPdf(){
@@ -863,7 +892,7 @@ function listPdf(){
     if(y<M+90)newPage(false);
     txt(M,y,`${lab} (${its.length})`,13,true,k==='fehlt'?RED:'0.15 0.15 0.15');y-=8;line(y,RED);y-=16;head();
     for(let x of its){
-      if(x.br)x={...x,n:x.br+(x.n?' – '+x.n:''),nb:1};
+      {const ex=[x.br,x.dr&&'DRINGEND',x.ue&&'übernimmt '+x.ue].filter(Boolean);if(ex.length)x={...x,n:ex.join(' · ')+(x.n?' – '+x.n:''),nb:1}}
       if(y<M+(x.n?42:30)){newPage(false);head()}
       box(y);txt(C[0],y,x.q+' ×',10.5,true);txt(C[1],y,x.nr,10.5,false);
       txt(C[2],y,fit(x.d,C[3]-C[2]-8,10.5),10.5,false);txt(C[3],y,fit(x.z||'',W-M-C[3],10.5),10.5,false);
@@ -1234,14 +1263,14 @@ function sySoon(ms){clearTimeout(syT);syT=setTimeout(syRun,ms===undefined?250:ms
 /* Kennung eines Artikels in der Wolke (kurzer, fester Fingerabdruck seines Schlüssels) */
 function syId(k){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<k.length;i++){const c=k.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
   a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)+k.length.toString(36)}
-function syC(x){let vb='',vn='';if(x.t==='holen'){const s=ortBy(x.von);vb=s?(s.g||''):(x.vb||'');vn=s?s.n:(x.vn||'')}return JSON.stringify([x.k,x.nr,x.d,x.z||'',x.q,x.t||'fehlt',x.n||'',x.done?1:0,vb,vn])}
+function syC(x){let vb='',vn='';if(x.t==='holen'){const s=ortBy(x.von);vb=s?(s.g||''):(x.vb||'');vn=s?s.n:(x.vn||'')}const a=[x.k,x.nr,x.d,x.z||'',x.q,x.t||'fehlt',x.n||'',x.done?1:0,vb,vn];if(x.dr||x.ue)a.push(x.dr?1:0,x.ue||'');return JSON.stringify(a)}
 const syMe=()=>(LIST.name||'').trim();
 const syMine=sp=>sp&&(sp.own===SY.uid||(sp.mem||[]).includes(SY.uid));
 let SPC={},USR={};
 async function syRun(){
   if(!SK){if(syMe()||LIST.orte.some(o=>o.g))syStart();return}
   if(!CL||!syOn){syUi();return}
-  if(syBusy){syAgain=true;return}syBusy=true;let touched=false;
+  if(syBusy){syAgain=true;return}syBusy=true;let touched=false,pushed=false;
   try{
     /* Namensliste */
     const U={};for(const id in (CL.u||{})){const o=await syDec(CL.u[id]);if(o&&o.n)U[id]=o.n}USR=U;
@@ -1275,17 +1304,18 @@ async function syRun(){
         if(rch&&(!lch||r.ts>=(pend[id]||0))){
           if(r.del){if(l){LIST.items=LIST.items.filter(y=>y!==l);touched=true}sh[id]={c:null,ts:r.ts}}
           else{const c=r.c,src=c[8]?LIST.orte.find(o=>o.g===c[8]):null,x=l||{o:L.id,ts:r.ts};
-            x.k=c[0];x.nr=c[1];x.d=c[2];x.z=c[3];x.q=c[4];x.t=c[5];x.n=c[6];x.done=!!c[7];x.von=c[5]==='holen'&&src?src.id:undefined;x.vn=c[5]==='holen'?c[9]:undefined;x.vb=c[5]==='holen'?c[8]:undefined;x.by=r.by;x.mt=r.ts;
+            x.k=c[0];x.nr=c[1];x.d=c[2];x.z=c[3];x.q=c[4];x.t=c[5];x.n=c[6];x.done=!!c[7];x.von=c[5]==='holen'&&src?src.id:undefined;x.vn=c[5]==='holen'?c[9]:undefined;x.vb=c[5]==='holen'?c[8]:undefined;x.dr=c[10]?1:undefined;x.ue=c[11]||undefined;x.by=r.by;x.mt=r.ts;
             if(!l)LIST.items.push(x);touched=true;sh[id]={c:syC(x),ts:r.ts}}
           delete pend[id];
         }else if(lch){
           const key=bid+'/'+id;if(syFly.has(key))continue;pend[id]=pend[id]||Date.now();const ts=pend[id];syFly.add(key);
-          try{await syPut('/s/'+bid+'/i/'+id,await syEnc(l?{c:JSON.parse(lc),ts,by:me}:{del:1,ts,by:me}));sh[id]={c:lc,ts};delete pend[id];if(l){l.by=me;l.mt=ts}}catch(e){}
+          try{await syPut('/s/'+bid+'/i/'+id,await syEnc(l?{c:JSON.parse(lc),ts,by:me}:{del:1,ts,by:me}));sh[id]={c:lc,ts};delete pend[id];if(l){l.by=me;l.mt=ts;pushed=true}}catch(e){}
           syFly.delete(key);
         }
       }
     }
     sySave();
+    if(pushed&&!touched){LS.set(LKEY,JSON.stringify(LIST));if(!$('#lst').hidden)renderList()}
     if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
       document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});renderList()}
   }catch(e){}
@@ -1402,7 +1432,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-1';let lastChk=0;
+const APPV='2026-12-17-2';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
