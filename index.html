@@ -212,6 +212,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div class="sh">
     <div class="shh"><h2 id="toctitle">Inhalt</h2><button class="x" data-close>Schließen</button></div>
     <form id="jform" class="jump"><input id="jp" type="number" inputmode="numeric" min="1" placeholder="Seite" aria-label="Seitenzahl"><button>Zu Seite</button></form>
+    <ul class="toc"><li><button id="tocea" hidden><span>Eigene Artikel</span><em></em></button></li></ul>
     <ul id="toclist" class="toc"></ul>
     <p id="foot" class="foot"></p>
     <p id="offst" class="foot"></p>
@@ -317,6 +318,17 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .li.done .lsum{opacity:.5}
 .lrm{float:right;border:0;background:transparent;color:var(--rt);font-weight:700;font-size:13px}
 #shr{z-index:51}
+.zu.ea{background:var(--ink);color:var(--bg);border-color:var(--ink);max-width:none;font-weight:700}
+.eab{margin-left:auto;height:34px;padding:0 14px;border-radius:999px;border:1.5px solid var(--red);background:transparent;color:var(--rt);font-weight:700}
+.eabig{display:block;margin:14px auto 0;height:46px;padding:0 18px;border-radius:13px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.eafl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.eafl label{font-size:13px;font-weight:700;color:var(--mute)}
+.eafl label.w{grid-column:1/-1}
+.eafl input{display:block;width:100%;height:44px;margin-top:4px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
+.eaphr{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.eaph{flex:none;width:120px;height:90px;border-radius:12px;border:1.5px solid var(--line);background:#fff center/contain no-repeat}
+.eaphr button{height:42px;padding:0 14px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.eah{font-size:13px;font-weight:700;color:var(--mute);margin:4px 0 6px}
 .lshr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:0 0 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
 .lshr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .systat{font-size:13px;color:var(--mute);margin:0 2px 10px;padding-left:16px;position:relative}
@@ -378,9 +390,20 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <div class="shh"><h2 id="scantitle">Scannen</h2><button class="x" data-close>Schließen</button></div>
     <button id="sclabel" class="sbig"><b>Etikett scannen</b><span>Kamera geht auf – Foto vom Etikett, die App liest die Artikelnummer selbst</span></button>
     <button id="scphoto" class="sbig"><b>Produkt fotografieren</b><span>Zeigt die 30 ähnlichsten Artikel aus dem Katalog</span></button>
+    <button class="sbig" data-eanew><b>Eigenen Artikel anlegen</b><span>Für Ware, die nicht im Katalog steht</span></button>
     <input id="pfile" type="file" accept="image/*" capture="environment" hidden>
     <input id="lfile" type="file" accept="image/*" capture="environment" hidden>
     <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
+  </div>
+</div>
+<div id="eaf" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="eatitle">
+  <div class="sh">
+    <div class="shh"><h2 id="eatitle">Eigener Artikel</h2><button class="x" data-close>Schließen</button></div>
+    <div class="eaphr"><div id="eaph" class="eaph"></div><div><button id="eaphb">Foto aufnehmen</button> <button id="eaphx" hidden>Foto weg</button></div><input id="eafile" type="file" accept="image/*" capture="environment" hidden></div>
+    <div id="eaflds" class="eafl"></div>
+    <div class="eah">Sichtbar für</div>
+    <div id="eapick"></div>
+    <div class="acts"><button id="easave" class="pri">Speichern</button><button id="eadel" hidden>Artikel löschen</button></div>
   </div>
 </div>
 <div id="shr" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="shrtitle">
@@ -465,17 +488,15 @@ const norm=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0
 async function openApp(){
   loading(true);
   try{D=JSON.parse(td.decode(await getBin('d.'+EXT)))}catch(e){loading(true,'Der Katalog konnte nicht geladen werden. Bitte Internet prüfen.',true);return}
-  IT=D.items;
+  IT=D.items;N0=IT.length;
   for(let i=0;i<IT.length;i++){
-    const t=IT[i];const base=norm([t[0],t[1],t[2],t[3],t[9],t[10]].join(' '));
-    const syn=base.split(' ').map(w=>ABBR[w]||ABBR[w.replace(/^\d+/,'')]||'').filter(Boolean).join(' ');
-    HAY[i]=' '+base+' '+syn+' ';
+    const t=IT[i];HAY[i]=hayOf(t);
     (BYPAGE[t[11]]=BYPAGE[t[11]]||[]).push(i);
   }
   for(const p in BYPAGE)ROWS[p]=Math.max(1,Math.ceil(BYPAGE[p].length/D.scols));
   for(const [l,a,b] of D.toc)for(let p=a;p<=b;p++)LABEL[p]=l;
   $('#stand').textContent=D.stand;
-  buildList();buildToc();updBadge();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
+  buildList();buildToc();eaApply();updBadge();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
@@ -488,7 +509,7 @@ function info(){$('#info').textContent=$('#res').hidden?`${fmt(IT.length)} Artik
 function measure(){const h=$('#top').offsetHeight;document.documentElement.style.setProperty('--hh',(h+8)+'px')}
 addEventListener('resize',measure);
 
-function phStyle(i){const t=IT[i],ti=t[12];if(ti<0)return'';const c=ti%D.scols,r=Math.floor(ti/D.scols),rows=ROWS[t[11]];
+function phStyle(i){const t=IT[i],ti=t[12];if(t[15]){const a=eaBy(t[15]);return `background-image:${a&&a.ph&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a.ph)?`url(${a.ph})`:EANOPH};background-size:contain;background-position:center;background-repeat:no-repeat;background-color:#fff`}if(ti<0)return'';const c=ti%D.scols,r=Math.floor(ti/D.scols),rows=ROWS[t[11]];
   return `background-size:${D.scols*100}% ${rows*100}%;background-position:${D.scols>1?c*100/(D.scols-1):0}% ${rows>1?r*100/(rows-1):0}%`}
 function mark(s,hl){
   if(!hl.r.length&&!hl.n.length)return escw(s);
@@ -504,14 +525,14 @@ function mark(s,hl){
 }
 function card(i,hl=NOHL){
   const [nr,d,z,g,ve,uve,pr,k,l,ok,ol,p]=IT[i];
-  return `<article class="card" tabindex="0" data-i="${i}" data-p="${p}"><div class="ph" style="${phStyle(i)}"></div><div class="cb"><div class="c1"><span class="nr">${mark(nr,hl)}</span>${z?`<span class="zu">${mark(z,hl)}</span>`:''}<span class="pr">${pr?esc(pr)+' €':'–'}</span></div><div class="ds">${mark(d,hl)}</div><div class="c3">Größe ${mark(g||'–',hl)} · VE/UVE ${esc(ve)}${uve?' / '+esc(uve):''}</div></div><div class="lm"><div class="lmv"><span><b class="r">LM-K</b> ${esc(k)}</span><span><b class="g">LM-LSZ</b> ${esc(l)}</span><span><b class="r">Köln</b> ${mark(ok||'–',hl).replace(/<wbr>/g,'')}</span><span><b class="g">LSZ</b> ${mark(ol||'–',hl).replace(/<wbr>/g,'')}</span></div><button class="add${findL(i)?' in':''}" data-add="${i}">${addTxt(i)}</button></div></article>`;
+  return `<article class="card" tabindex="0" data-i="${i}" data-p="${p}"><div class="ph" style="${phStyle(i)}"></div><div class="cb"><div class="c1"><span class="nr">${mark(nr,hl)}</span>${IT[i][15]?'<span class="zu ea">Eigen</span>':''}${z?`<span class="zu">${mark(z,hl)}</span>`:''}<span class="pr">${pr?esc(pr)+' €':'–'}</span></div><div class="ds">${mark(d,hl)}</div><div class="c3">Größe ${mark(g||'–',hl)} · VE/UVE ${esc(ve)}${uve?' / '+esc(uve):''}</div></div><div class="lm"><div class="lmv"><span><b class="r">LM-K</b> ${esc(k)}</span><span><b class="g">LM-LSZ</b> ${esc(l)}</span><span><b class="r">Köln</b> ${mark(ok||'–',hl).replace(/<wbr>/g,'')}</span><span><b class="g">LSZ</b> ${mark(ol||'–',hl).replace(/<wbr>/g,'')}</span></div><button class="add${findL(i)?' in':''}" data-add="${i}">${addTxt(i)}</button></div></article>`;
 }
 
 /* Fotos: ein verschlüsseltes Bild je Katalogseite, nur die sichtbaren bleiben geladen */
 const SPR=new Map(),SEEN=new Set(),MAXSPR=14;
 function applySprite(p,url){document.querySelectorAll(`[data-p="${p}"] .ph`).forEach(el=>el.style.backgroundImage=url?`url("${url}")`:'')}
 function ensureSprite(p){
-  const s=SPR.get(p);if(s){s.last=performance.now();return}
+  if(!(p>0))return;const s=SPR.get(p);if(s){s.last=performance.now();return}
   const n={last:performance.now(),url:null};SPR.set(p,n);
   part('b',p).then(buf=>{if(SPR.get(p)!==n)return;n.url=URL.createObjectURL(new Blob([buf],{type:'image/webp'}));applySprite(p,n.url);evict()}).catch(()=>{if(SPR.get(p)===n)SPR.delete(p)});
 }
@@ -526,12 +547,12 @@ function observe(root){root.querySelectorAll('.card:not([data-o])').forEach(el=>
 
 /* Katalog seitenweise, Seiten werden erst kurz vor dem Sichtbarwerden gebaut */
 function buildList(){
-  let h='';
+  let h='<section class="pg" id="s0" data-p="0" hidden><div class="pgh"><span class="n">Eigene Artikel</span><span class="pl">selbst angelegt</span><button class="eab" data-eanew>+ Neu</button></div><div class="cards"></div></section>';
   for(let p=1;p<=D.pages;p++){const n=(BYPAGE[p]||[]).length;
     h+=`<section class="pg" id="s${p}" data-p="${p}"><div class="pgh"><span class="n">Seite ${p}</span><span class="pl">${esc(LABEL[p]||'')}</span><button class="orig" data-p="${p}">Originalseite</button></div><div class="cards" style="--n:${n}"></div></section>`}
   $('#list').innerHTML=h;
   const sio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){sio.unobserve(e.target);fill(e.target)}},{rootMargin:'1400px 0px'});
-  document.querySelectorAll('.pg').forEach(s=>sio.observe(s));
+  document.querySelectorAll('.pg:not(#s0)').forEach(s=>sio.observe(s));
 }
 function fill(sec){const c=sec.querySelector('.cards');if(c.childElementCount)return;c.innerHTML=(BYPAGE[sec.dataset.p]||[]).map(i=>card(i)).join('');observe(c)}
 function jumpTo(p,i){
@@ -585,9 +606,11 @@ $('#qx').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()
 
 /* Overlays */
 const OPEN=[];let skipPop=0;try{history.scrollRestoration='manual'}catch(e){}
-function openOv(el){if(el.classList.contains('ov'))el.style.zIndex=50+OPEN.length;el.hidden=false;let pushed=false;try{history.pushState({ov:OPEN.length+1},'');pushed=true}catch(e){}OPEN.push([el,pushed]);document.body.style.overflow='hidden'}
+/* Läuft noch ein „Zurück“ vom Schließen, wird der neue Verlaufseintrag erst danach gesetzt – sonst springt der Browser eine Seite zu weit */
+const PEND=[];function pushEnt(ent){try{history.pushState({ov:1},'');ent[1]=true}catch(e){}}
+function openOv(el){if(el.classList.contains('ov'))el.style.zIndex=50+OPEN.length;el.hidden=false;const ent=[el,false];OPEN.push(ent);if(skipPop>0)PEND.push(ent);else pushEnt(ent);document.body.style.overflow='hidden'}
 function closeOv(fromPop){const x=OPEN.pop();if(!x)return;const [el,pushed]=x;el.hidden=true;if(el.id==='viewer')clearViewer();if(!OPEN.length)document.body.style.overflow='';if(!fromPop&&pushed){skipPop++;try{history.back()}catch(e){skipPop--}}}
-addEventListener('popstate',()=>{if(skipPop){skipPop--;return}if(OPEN.length)closeOv(true)});
+addEventListener('popstate',()=>{if(skipPop){skipPop--;if(!skipPop)for(const e of PEND.splice(0))if(OPEN.includes(e))pushEnt(e);return}if(OPEN.length)closeOv(true)});
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv()}));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&OPEN.length)closeOv()});
 
@@ -601,6 +624,7 @@ function openDetail(i,focus){
   const big=$('#dbig');big.setAttribute('style',phStyle(i));const s=SPR.get(p);if(s&&s.url)big.style.backgroundImage=`url("${s.url}")`;else{ensureSprite(p);waitSprite(p,big)}
   $('#dtitle').textContent=d;$('#dnr').textContent='Artikel-Nr. '+nr;
   const rows=[['Zusatz',z],['Größe',g],['VE / UVE',ve+(uve?' / '+uve:'')],['MKTVK',pr?pr+' €':'–','r'],['LM-K',k,'r'],['LM-LSZ',l,'g'],['Köln',ok||'–','r'],['LSZ',ol||'–','g'],['Katalogseite',String(p)]].filter(r=>r[1]!=='');
+  {const ea=IT[i][15]?eaBy(IT[i][15]):null,ob=$('#dorig');if(ea){rows.pop();rows.push(['Art','Eigener Artikel'+(ea.by?' von '+ea.by:'')]);rows.push(['Sichtbar für',ea.sh==='all'?'alle':Array.isArray(ea.sh)&&ea.sh.length?ea.sh.length+' ausgewählte':'nur '+(ea.own===SY.uid?'mich':ea.by||'den Ersteller')]);ob.textContent='Bearbeiten';ob.hidden=ea.own!==SY.uid}else{ob.textContent='Originalseite';ob.hidden=false}}
   $('#dl').innerHTML=rows.map(([a,b,c])=>`<dt${c?` class="${c}"`:''}>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
   openOv($('#det'));$('#det .sh').scrollTop=0;
   if(focus)requestAnimationFrame(()=>$('#lbx').scrollIntoView({block:'center'}));
@@ -609,7 +633,7 @@ function waitSprite(p,el){let n=0;const t=setInterval(()=>{const s=SPR.get(p);if
 function onCard(e){const ph=e.target.closest('.card .ph');if(ph){openZoom(+ph.closest('.card').dataset.i);return}const a=e.target.closest('.add');if(a){openDetail(+a.dataset.add,true);return}if(e.target.closest('.orig')){openViewer(+e.target.closest('.orig').dataset.p,-1);return}const c=e.target.closest('.card');if(c)openDetail(+c.dataset.i)}
 $('#list').addEventListener('click',onCard);$('#res').addEventListener('click',onCard);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('card'))openDetail(+e.target.dataset.i)});
-$('#dorig').addEventListener('click',()=>{const i=CUR;openViewer(IT[i][11],i)});
+$('#dorig').addEventListener('click',()=>{const i=CUR;if(IT[i][15]){eaEdit(IT[i][15]);return}openViewer(IT[i][11],i)});
 $('#dbig').addEventListener('click',()=>{if(CUR>=0)openZoom(CUR)});
 /* Foto groß: erst das kleine Bild, dann das Originalfoto (640 × 480) nachladen */
 const HINFO={"per": 4, "n": 41, "size": 54410468},HCH=new Map();let ZURL=null,ztok=0;
@@ -664,6 +688,7 @@ function buildToc(){
 $('#ttoc').addEventListener('click',()=>{offUi();openOv($('#toc'))});
 $('#tkat').addEventListener('click',()=>{if($('#q').value||PMODE){$('#q').value='';PMODE=false;search()}else window.scrollTo({top:0,behavior:'smooth'})});
 $('#tlist').addEventListener('click',()=>{renderList();openOv($('#lst'))});
+$('#tocea').addEventListener('click',()=>{closeOv();setTimeout(()=>{if((BYPAGE[0]||[]).length){if($('#q').value){$('#q').value='';search()}$('#s0').scrollIntoView({block:'start'})}else eaEdit(null)},80)});
 $('#toclist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeOv();setTimeout(()=>jumpTo(+b.dataset.p,+b.dataset.i),80)});
 $('#jform').addEventListener('submit',e=>{e.preventDefault();const p=+$('#jp').value;if(!p)return;$('#jp').blur();closeOv();setTimeout(()=>jumpTo(p),80)});
 /* Offline: Fotos, Originalseiten und Foto-Suche werden nach dem ersten Start automatisch gespeichert */
@@ -858,7 +883,7 @@ $('#lrenbox').addEventListener('click',e=>{
   if(e.target.closest('#oadd')){if(LIST.orte.length>=12){toast('Mehr als 12 Filialen gehen nicht');return}const L={id:LIST.nid++,n:'Neue Filiale'};LIST.orte.push(L);saveList();renderList();const el=$(`#lrenbox input[data-oid="${L.id}"]`);if(el){el.focus();el.select()}return}
   const b=e.target.closest('[data-odel]');if(!b)return;const id=+b.dataset.odel;
   if(odel[0]!==id||Date.now()-odel[1]>4000){odel=[id,Date.now()];orteBox();return}
-  {const L=ortBy(id);if(L&&L.g&&!L.gnew){if((L.gown||SY.uid)===SY.uid)SY.delsp.push(L.g);else{SY.leave=(SY.leave||[]).concat(L.g)}sySave()}}
+  {const L=ortBy(id);if(L&&L.g&&!L.gnew){if((L.gown||SY.uid)===SY.uid)SY.delsp.push(L.g);else{SY.leave=(SY.leave||[]).concat(L.g);SY.ign=(SY.ign||[]).concat(L.g)}sySave()}}
   LIST.orte=LIST.orte.filter(L=>L.id!==id);LIST.items=LIST.items.filter(x=>x.o!==id);LIST.items.forEach(x=>{if(x.t==='holen'&&x.von===id)x.von=undefined});
   odel=[-1,0];if(LIST.akt===id)LIST.akt=LIST.orte[0].id;if(LVW===id)LVW=LIST.akt;saveList();setOrt(LIST.akt);toast('Filiale gelöscht')});
 $('#lname').addEventListener('input',()=>{LIST.name=$('#lname').value.trim();saveList()});
@@ -1229,23 +1254,89 @@ function ocrScan(src,sw,sh){
   return ocrDecide(ST);
 }
 
+/* Eigene Artikel: selbst angelegte Artikel, die nicht im Katalog stehen – in Suche, Scan und Listen wie Katalog-Artikel */
+const EAKEY='katalog-eigene-1',EANOPH='url(data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60"><rect width="80" height="60" fill="#eee"/><path d="M28 22h24v16H28z" fill="none" stroke="#aaa" stroke-width="2"/><circle cx="40" cy="30" r="4.500" fill="none" stroke="#aaa" stroke-width="2"/></svg>').replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+')';
+let EA={items:[]},N0=0;try{const x=JSON.parse(LS.get(EAKEY)||'null');if(x&&Array.isArray(x.items))EA=x}catch(e){}
+function eaSave(){try{LS.set(EAKEY,JSON.stringify(EA));return true}catch(e){toast('Speicher voll – bitte Fotos bei eigenen Artikeln sparen');return false}}
+const eaBy=id=>EA.items.find(a=>a.id===id);
+const eaVis=a=>!a.del&&(a.own===SY.uid||a.sh==='all'||Array.isArray(a.sh)&&a.sh.includes(SY.uid));
+function hayOf(t){const base=norm([t[0],t[1],t[2],t[3],t[9],t[10]].join(' ')),syn=base.split(' ').map(w=>ABBR[w]||ABBR[w.replace(/^\d+/,'')]||'').filter(Boolean).join(' ');return ' '+base+' '+syn+' '}
+/* eigene Artikel hinten an den Katalog hängen (Seite 0) und alles Abhängige auffrischen */
+function eaApply(){
+  if(!D)return;IT.length=N0;HAY.length=N0;BYPAGE[0]=[];
+  for(const a of EA.items){if(!eaVis(a))continue;const i=IT.length;IT.push([a.nr||'',a.d||'',a.z||'',a.g||'',a.ve||'',a.uve||'',a.pr||'',a.k||'',a.l||'',a.ok||'',a.ol||'',0,-1,0,0,a.id]);HAY[i]=hayOf(IT[i])+'eigener eigene ';BYPAGE[0].push(i)}
+  KIDX=null;if(typeof ODICT!=='undefined')ODICT=null;
+  const s=$('#s0');if(s){const n=BYPAGE[0].length;s.hidden=!n;s.querySelector('.n').textContent=`Eigene Artikel (${n})`;const c=s.querySelector('.cards');c.style.setProperty('--n',n);c.innerHTML=BYPAGE[0].map(i=>card(i)).join('');observe(c)}
+  const tb=$('#tocea');if(tb){tb.hidden=false;tb.querySelector('em').textContent=BYPAGE[0].length?BYPAGE[0].length+' Artikel':'neu anlegen'}
+  if(!$('#res').hidden&&!PMODE)search();info();
+  document.querySelectorAll('#list .pg:not(#s0) .add[data-add]').forEach(b=>{});renderList();
+}
+const eaIdx=id=>{for(const i of BYPAGE[0]||[])if(IT[i][15]===id)return i;return -1};
+/* Wer darf es sehen: nur ich, alle oder ausgewählte Kollegen (für eigene Artikel und für Listen) */
+function pickRender(el,val,mode){
+  const m=mode||(val==='all'?'all':Array.isArray(val)&&val.length?'sel':'none'),us=Object.keys(USR).filter(u=>u!==SY.uid).sort((a,b)=>USR[a].localeCompare(USR[b]));
+  let h=`<div class="seg pk"><button data-pm="none" class="${m==='none'?'on':''}">Nur ich</button><button data-pm="all" class="${m==='all'?'on':''}">Alle</button><button data-pm="sel" class="${m==='sel'?'on':''}">Ausgewählte</button></div>`;
+  if(m==='sel'){if(!us.length)h+='<p class="foot">Noch kein Kollege da. Kollegen erscheinen hier, sobald sie in ihrer App unter „Liste“ ihren Namen eingetragen haben.</p>';
+    else h+='<div class="shro">'+us.map(u=>{const on=Array.isArray(val)&&val.includes(u);return `<button class="shrc${on?' on':''}" data-pu="${u}"><i>${on?'✓':''}</i>${esc(USR[u])}</button>`}).join('')+'</div>'}
+  else if(m==='all')h+='<p class="foot">Alle, die die App mit eurem Passwort nutzen.</p>';
+  el.innerHTML=h;el._m=m;el._v=val}
+function pickClick(el,e,cb){
+  const mb=e.target.closest('[data-pm]'),ub=e.target.closest('[data-pu]');if(!mb&&!ub)return;let v=el._v,m=el._m;
+  if(mb){m=mb.dataset.pm;v=m==='all'?'all':m==='sel'?(Array.isArray(v)?v:[]):''}
+  else{const s=new Set(Array.isArray(v)?v:[]);if(s.has(ub.dataset.pu))s.delete(ub.dataset.pu);else s.add(ub.dataset.pu);v=[...s]}
+  pickRender(el,v,m);cb(v)}
+/* Formular */
+let EAE=null,EAPH='',EASH='';
+const EAF=[['d','Bezeichnung *','z. B. Kostüm Dirndl rosa kariert'],['nr','Artikel-Nr.','falls vorhanden'],['z','Zusatz','z. B. Farbe'],['g','Größe',''],['pr','Preis in €','z. B. 17,99'],['ve','VE',''],['uve','UVE',''],['ok','Lagerplatz Köln',''],['ol','Lagerplatz LSZ','']];
+function eaEdit(id,pre){
+  const a=id?eaBy(id):null;EAE=a?a.id:null;EAPH=a&&a.ph||'';EASH=a?(a.sh||''):'';
+  $('#eatitle').textContent=a?'Eigenen Artikel ändern':'Eigener Artikel';
+  $('#eaflds').innerHTML=EAF.map(([k,lab,ph])=>`<label${k==='d'?' class="w"':''}>${lab}<input data-f="${k}" maxlength="${k==='d'?80:30}" placeholder="${esc(ph)}" autocomplete="off"${k==='nr'?' inputmode="numeric"':''} value="${esc(a?a[k]||'':(pre&&pre[k])||'')}"></label>`).join('');
+  $('#eaph').style.backgroundImage=EAPH?`url(${EAPH})`:EANOPH;$('#eaphx').hidden=!EAPH;$('#eadel').hidden=!a;
+  pickRender($('#eapick'),EASH);if($('#eaf').hidden)openOv($('#eaf'));$('#eaf .sh').scrollTop=0;
+  if(typeof syInit==='function')syInit().then(ok=>{if(ok){syConnect();sySoon(0)}})}
+$('#eapick').addEventListener('click',e=>pickClick($('#eapick'),e,v=>{EASH=v}));
+$('#eaphb').addEventListener('click',()=>$('#eafile').click());
+$('#eaphx').addEventListener('click',()=>{EAPH='';$('#eaph').style.backgroundImage=EANOPH;$('#eaphx').hidden=true});
+$('#eafile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const url=URL.createObjectURL(f),im=new Image();im.src=url;await im.decode();const W=360,H=270,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    const k=Math.min(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);
+    EAPH=c.toDataURL('image/jpeg',0.62);$('#eaph').style.backgroundImage=`url(${EAPH})`;$('#eaphx').hidden=false}catch(x){toast('Das Foto konnte nicht übernommen werden')}});
+$('#easave').addEventListener('click',()=>{
+  const v={};document.querySelectorAll('#eaflds input').forEach(el=>v[el.dataset.f]=el.value.trim());
+  if(!v.d){toast('Bitte eine Bezeichnung eintragen');$('#eaflds input[data-f="d"]').focus();return}
+  if(v.nr&&IT.slice(0,N0).some(t=>t[0]===v.nr)&&!confirmNr(v.nr))return;
+  let a=EAE?eaBy(EAE):null;const old=a?a.nr+'|'+a.d:null;
+  if(!a){a={id:rid(14),own:SY.uid,by:(LIST.name||'').trim()};EA.items.push(a)}
+  const phNew=(a.ph||'')!==EAPH;Object.assign(a,v,{ph:EAPH,sh:EASH,ts:Date.now(),dirty:1});if(phNew){a.pv=Date.now();a.phd=1}
+  /* steht der Artikel schon auf Listen, dort Nummer und Bezeichnung mitziehen */
+  if(old&&old!==a.nr+'|'+a.d)LIST.items.forEach(x=>{if(x.k===old){x.k=a.nr+'|'+a.d;x.nr=a.nr;x.d=a.d;x.z=a.z}});
+  if(!eaSave())return;eaApply();saveList();closeOv();if(!$('#det').hidden)closeOv();toast(EAE?'Gespeichert':'Eigener Artikel angelegt');
+  const i=eaIdx(a.id);if(i>=0&&!EAE)openDetail(i,true)});
+function confirmNr(nr){if(confirmNr.t===nr)return true;confirmNr.t=nr;toast('Diese Nummer gibt es schon im Katalog – zum Trotzdem-Speichern noch einmal tippen');return false}
+let eadl=0;
+$('#eadel').addEventListener('click',()=>{const b=$('#eadel');if(Date.now()-eadl>4000){eadl=Date.now();b.textContent='Wirklich löschen?';setTimeout(()=>{b.textContent='Artikel löschen'},4000);return}
+  eadl=0;b.textContent='Artikel löschen';const a=eaBy(EAE);if(!a)return;a.del=1;a.ph='';a.ts=Date.now();a.dirty=1;eaSave();eaApply();if(typeof sySoon==='function')sySoon();closeOv();if(!$('#det').hidden)closeOv();toast('Eigener Artikel gelöscht')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eanew]');if(!b)return;const nr=b.dataset.eanew||'';[...document.querySelectorAll('.ov:not([hidden])')].forEach(()=>closeOv());setTimeout(()=>eaEdit(null,nr?{nr}:null),60)});
+
 /* Gemeinsame Listen: ausgewählte Filialen live mit Kollegen teilen (verschlüsselt, Abgleich über einen kleinen Online-Speicher) */
 const SYNCDB='https://katalog-6f6bf-default-rtdb.europe-west1.firebasedatabase.app'.replace(/\/+$/,''),SKEYN='katalog-sync-1';
-let SY={uid:'',sh:{},pend:{},delsp:[],leave:[],un:''};try{const x=JSON.parse(LS.get(SKEYN)||'null');if(x&&x.uid)SY=Object.assign(SY,x)}catch(e){}
+let SY={uid:'',sh:{},pend:{},delsp:[],leave:[],ign:[],un:''};try{const x=JSON.parse(LS.get(SKEYN)||'null');if(x&&x.uid)SY=Object.assign(SY,x)}catch(e){}
 const rid=n=>{const a=crypto.getRandomValues(new Uint8Array(n));let s='';for(const b of a)s+='abcdefghijklmnopqrstuvwxyz0123456789'[b%36];return s};
 if(!SY.uid){SY.uid=rid(16);LS.set(SKEYN,JSON.stringify(SY))}
 const sySave=()=>LS.set(SKEYN,JSON.stringify(SY));
-let SK=null,TEAM='',CL=null,ES=null,syOn=false,syT=0,syBusy=false,syAgain=false,syFly=new Set();
+let SK=null,TEAM='',TEAMP='',CL=null,ES=null,syOn=false,syT=0,syBusy=false,syAgain=false,syFly=new Set();
 const DC=new Map();
 const b64u=u=>b64e(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function syInit(){
   if(SK||!SYNCDB||SYNCDB.startsWith('__'))return !!SK;
   const raw=LS.get(KEYNAME);if(!raw)return false;const r=b64d(raw),cat=(p)=>{const a=te.encode(p),o=new Uint8Array(a.length+r.length);o.set(a);o.set(r,a.length);return o};
   SK=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',cat('katalog-sync-key|')),{name:'AES-GCM'},false,['encrypt','decrypt']);
-  TEAM=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',cat('katalog-team|'))));return true}
+  TEAM=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',cat('katalog-team|'))));TEAMP=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',cat('katalog-fotos|'))));return true}
 async function syEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},SK,te.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64e(u)}
 async function syDec(s){if(typeof s!=='string')return null;if(DC.has(s))return DC.get(s);let o=null;try{const u=b64d(s);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},SK,u.subarray(12))))}catch(e){}if(DC.size>4000)DC.clear();DC.set(s,o);return o}
-const syUrl=p=>`${SYNCDB}/k/${TEAM}${p}.json`;
+const syUrl=p=>`${SYNCDB}/k/${TEAM}${p}.json`,syUrlP=id=>`${SYNCDB}/k/${TEAMP}/${id}.json`;
+const mstr=(all,mem)=>JSON.stringify({a:all?1:0,m:mem||[]});
 async function syPut(p,v){const r=await fetch(syUrl(p),{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)});if(!r.ok)throw new Error('sync '+r.status)}
 function sySet(path,data,merge){
   const ks=path.split('/').filter(Boolean);
@@ -1265,10 +1356,10 @@ function syId(k){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<k.length;i++){const
   a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)+k.length.toString(36)}
 function syC(x){let vb='',vn='';if(x.t==='holen'){const s=ortBy(x.von);vb=s?(s.g||''):(x.vb||'');vn=s?s.n:(x.vn||'')}const a=[x.k,x.nr,x.d,x.z||'',x.q,x.t||'fehlt',x.n||'',x.done?1:0,vb,vn];if(x.dr||x.ue)a.push(x.dr?1:0,x.ue||'');return JSON.stringify(a)}
 const syMe=()=>(LIST.name||'').trim();
-const syMine=sp=>sp&&(sp.own===SY.uid||(sp.mem||[]).includes(SY.uid));
+const syMine=sp=>sp&&(sp.own===SY.uid||!!sp.all||(sp.mem||[]).includes(SY.uid));
 let SPC={},USR={};
 async function syRun(){
-  if(!SK){if(syMe()||LIST.orte.some(o=>o.g))syStart();return}
+  if(!SK){syStart();return}
   if(!CL||!syOn){syUi();return}
   if(syBusy){syAgain=true;return}syBusy=true;let touched=false,pushed=false;
   try{
@@ -1277,22 +1368,22 @@ async function syRun(){
     const me=syMe();if(me&&SY.un!==me||me&&!CL.u||me&&CL.u&&!CL.u[SY.uid]){try{await syPut('/u/'+SY.uid,await syEnc({n:me,t:Date.now()}));SY.un=me;sySave()}catch(e){}}
     /* offene Löschungen geteilter Filialen */
     for(const bid of SY.delsp.slice()){try{if(CL.s&&CL.s[bid])await syPut('/s/'+bid,null);SY.delsp=SY.delsp.filter(b=>b!==bid);delete SY.sh[bid];delete SY.pend[bid];sySave()}catch(e){}}
-    const S={};for(const bid in (CL.s||{})){if(SY.delsp.includes(bid))continue;const m=await syDec(CL.s[bid].m);if(m)S[bid]=m}SPC=S;
+    const S={};for(const bid in (CL.s||{})){if(SY.delsp.includes(bid)||(SY.ign||[]).includes(bid))continue;const m=await syDec(CL.s[bid].m);if(m)S[bid]=m}SPC=S;
     /* geteilte Filiale eines Kollegen verlassen */
     for(const bid of (SY.leave||[]).slice()){const sp=S[bid];try{if(sp&&(sp.mem||[]).includes(SY.uid))await syPut('/s/'+bid+'/m',await syEnc({...sp,mem:sp.mem.filter(u=>u!==SY.uid),t:Date.now()}));SY.leave=SY.leave.filter(b=>b!==bid);delete SY.sh[bid];delete SY.pend[bid];sySave()}catch(e){}delete S[bid]}
     /* Filialen, die mir neu geteilt wurden */
     for(const bid in S){const sp=S[bid];if(!syMine(sp))continue;let L=LIST.orte.find(o=>o.g===bid);
       if(!L){const nm=(sp.n||'').trim().toLowerCase();L=LIST.orte.find(o=>!o.g&&(o.n||'').trim().toLowerCase()===nm); /* gleichnamige eigene Filiale übernehmen statt doppelt anlegen */
-        if(L)L.g=bid;else{L={id:LIST.nid++,n:sp.n||'Filiale',g:bid};LIST.orte.push(L)}SY.sh[bid]={_n:sp.n,_t:sp.t,_m:JSON.stringify(sp.mem||[])};L.gmem=sp.mem||[];L.gown=sp.own;touched=true;if(sp.own!==SY.uid)toast(`${USR[sp.own]||'Kollege'} teilt „${L.n}“ mit dir`)}}
+        if(L)L.g=bid;else{L={id:LIST.nid++,n:sp.n||'Filiale',g:bid};LIST.orte.push(L)}SY.sh[bid]={_n:sp.n,_t:sp.t,_m:mstr(sp.all,sp.mem)};L.gmem=sp.mem||[];L.gall=sp.all?1:undefined;L.gown=sp.own;touched=true;if(sp.own!==SY.uid)toast(`${USR[sp.own]||'Kollege'} teilt „${L.n}“ mit dir`)}}
     for(const L of LIST.orte.slice()){if(!L.g)continue;const bid=L.g,sp=S[bid],sh=SY.sh[bid]=SY.sh[bid]||{};
       if(!sp||!syMine(sp)){ /* noch nicht hochgeladen → anlegen; sonst wurde das Teilen beendet → eigene Kopie */
-        if(L.gnew){try{const t=Date.now();await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:SY.uid,mem:L.gmem||[],t}));sh._n=L.n;sh._t=t;sh._m=JSON.stringify(L.gmem||[]);delete L.gnew;touched=true}catch(e){}}
-        else{delete L.g;delete L.gmem;delete SY.sh[bid];delete SY.pend[bid];touched=true;toast(`„${L.n}“ wird nicht mehr geteilt`)}
+        if(L.gnew){try{const t=Date.now();await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:SY.uid,mem:L.gmem||[],all:L.gall?1:0,t}));sh._n=L.n;sh._t=t;sh._m=mstr(L.gall,L.gmem);delete L.gnew;touched=true}catch(e){}}
+        else{delete L.g;delete L.gmem;delete L.gall;delete L.gown;delete SY.sh[bid];delete SY.pend[bid];touched=true;toast(`„${L.n}“ wird nicht mehr geteilt`)}
         continue}
       /* Name und Mitglieder */
-      const memS=JSON.stringify(sp.mem||[]),locM=sp.own===SY.uid&&L.gmem?JSON.stringify(L.gmem):memS;
-      if(sh._t!==sp.t&&(sp.t||0)>=(sh._pt||0)){if(L.n!==sp.n){L.n=sp.n;touched=true}L.gmem=sp.mem||[];sh._n=sp.n;sh._t=sp.t;sh._m=memS;delete sh._pt}
-      else if(L.n!==sh._n||locM!==sh._m){sh._pt=sh._pt||Date.now();try{const t=sh._pt;await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:sp.own,mem:JSON.parse(locM),t}));sh._n=L.n;sh._t=t;sh._m=locM;delete sh._pt}catch(e){}}
+      const memS=mstr(sp.all,sp.mem),locM=sp.own===SY.uid&&L.gmem?mstr(L.gall,L.gmem):memS;
+      if(sh._t!==sp.t&&(sp.t||0)>=(sh._pt||0)){if(L.n!==sp.n){L.n=sp.n;touched=true}L.gmem=sp.mem||[];L.gall=sp.all?1:undefined;sh._n=sp.n;sh._t=sp.t;sh._m=memS;delete sh._pt}
+      else if(L.n!==sh._n||locM!==sh._m){sh._pt=sh._pt||Date.now();try{const t=sh._pt;{const lm=JSON.parse(locM);await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:sp.own,mem:lm.m,all:lm.a,t}))}sh._n=L.n;sh._t=t;sh._m=locM;delete sh._pt}catch(e){}}
       L.gown=sp.own;
       /* Artikel */
       const R=CL.s[bid].i||{},pend=SY.pend[bid]=SY.pend[bid]||{},loc=new Map();
@@ -1314,6 +1405,26 @@ async function syRun(){
         }
       }
     }
+    /* eigene Artikel: geändert wird nur vom Ersteller, sichtbar für alle oder Ausgewählte; Fotos liegen getrennt */
+    {const E=CL.e||{};let eaCh=false,eaNew=0,eaWho='';const ids=new Set([...Object.keys(E),...EA.items.map(a=>a.id)]);
+      for(const id of ids){const r=E[id]?await syDec(E[id]):null;let l=eaBy(id);
+        if(l&&l.dirty&&(!r||l.ts>=r.ts)){
+          const shared=l.sh==='all'||Array.isArray(l.sh)&&l.sh.length;
+          if(!shared&&!r&&!l.del){delete l.dirty;delete l.phd;eaCh=true;continue}   /* nur für mich: bleibt auf dem Gerät */
+          try{if(l.del||!shared){await syPut('/e/'+id,l.del||r?await syEnc({del:1,ts:l.ts,own:l.own}):null);await fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}
+            else{if(l.phd||!r){const pr=await fetch(syUrlP(id),{method:l.ph?'PUT':'DELETE',body:l.ph?JSON.stringify(await syEnc({ph:l.ph})):undefined});if(!pr.ok)throw 0}
+              const a={};for(const k of ['id','nr','d','z','g','pr','ve','uve','ok','ol','own','by','sh','pv'])if(l[k]!==undefined)a[k]=l[k];await syPut('/e/'+id,await syEnc({a,ts:l.ts}))}
+            delete l.dirty;delete l.phd;if(l.del)EA.items=EA.items.filter(x=>x!==l);eaCh=true}catch(e){}
+        }else if(r&&(!l||r.ts>l.ts)){
+          if(r.del||!r.a||!eaVis(r.a)){if(l&&l.own!==SY.uid||l&&r.del){EA.items=EA.items.filter(x=>x!==l);eaCh=true}}
+          else{const a=Object.assign({},r.a,{ts:r.ts});
+            if(l&&l.pv===a.pv)a.ph=l.ph||'';else if(a.pv){try{const pr=await fetch(syUrlP(id));const o=pr.ok?await syDec(await pr.json()):null;a.ph=o&&o.ph||''}catch(e){a.ph=l&&l.ph||'';a.pv=l&&l.pv}}
+            if(l)EA.items[EA.items.indexOf(l)]=a;else{EA.items.push(a);if(a.own!==SY.uid){eaNew++;eaWho=a.by||'Kollege'}}eaCh=true}
+        }
+      }
+      /* nicht mehr für mich sichtbar (Ersteller hat die Auswahl geändert) */
+      for(const l of EA.items.slice())if(l.own!==SY.uid&&!l.dirty&&(!E[l.id]||!eaVis(l))){EA.items=EA.items.filter(x=>x!==l);eaCh=true}
+      if(eaCh){eaSave();eaApply()}if(eaNew)toast(eaNew===1?`Neuer eigener Artikel von ${eaWho}`:`${eaNew} neue eigene Artikel`)}
     sySave();
     if(pushed&&!touched){LS.set(LKEY,JSON.stringify(LIST));if(!$('#lst').hidden)renderList()}
     if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
@@ -1324,39 +1435,38 @@ async function syRun(){
 /* Anzeige: mit wem die offene Filiale geteilt ist, verbunden oder nicht */
 function syUi(){
   const el=$('#systat');if(!el)return;const L=LVW>=0?ortBy(LVW):null;
-  const any=LIST.orte.some(o=>o.g);if(any&&SK&&(!ES||ES.readyState===2))syConnect();
+  if(SK&&(!ES||ES.readyState===2))syConnect();
   if(!L||!L.g){el.hidden=true}else{const sp=SPC[L.g],who=sp?[sp.own,...(sp.mem||[])].filter(u=>u!==SY.uid).map(u=>USR[u]||'Kollege'):[];
     const pd=Object.keys(SY.pend[L.g]||{}).length,ok=syOn&&navigator.onLine!==false&&!pd;
-    el.hidden=false;el.className='systat'+(ok?' on':'');el.textContent=(who.length?'Gemeinsam mit '+who.join(', '):'Gemeinsame Liste')+(ok?' · verbunden':pd?` · ${pd} Änderung${pd>1?'en warten':' wartet'} auf Internet`:' · wartet auf Internet')}
+    el.hidden=false;el.className='systat'+(ok?' on':'');el.textContent=(sp&&sp.all?(sp.own===SY.uid?'Gemeinsam mit allen':'Für alle geteilt von '+(USR[sp.own]||'Kollege')):who.length?'Gemeinsam mit '+who.join(', '):'Gemeinsame Liste')+(ok?' · verbunden':pd?` · ${pd} Änderung${pd>1?'en warten':' wartet'} auf Internet`:' · wartet auf Internet')}
   if(!$('#shr').hidden)shrRender()}
-/* Fenster „Gemeinsam nutzen“: Kollegen wählen, dann ankreuzen, welche Filialen er sieht */
-let shrU='';
+/* Fenster „Gemeinsam nutzen“: Filiale wählen, dann Nur ich / Alle / Ausgewählte */
+let shrB=-1;
 function shrRender(){
   const bx=$('#shrbox'),me=syMe();
-  if(!me){bx.innerHTML='<div class="lempty"><b>Erst deinen Namen eintragen</b>Damit Kollegen dich in ihrer Liste finden. Das Feld „Name“ steht oben in der Bestell-Liste.</div>';return}
+  if(!me){bx.innerHTML='<div class="lempty"><b>Erst deinen Namen eintragen</b>Damit Kollegen sehen, von wem die Liste kommt. Das Feld „Dein Name“ steht oben in der Bestell-Liste.</div>';return}
   if(!SK||!CL){bx.innerHTML='<div class="lempty"><b>Verbindung wird aufgebaut …</b>Zum Teilen braucht es Internet.</div>';return}
-  const us=Object.keys(USR).filter(u=>u!==SY.uid).sort((a,b)=>USR[a].localeCompare(USR[b]));
-  if(!us.length){bx.innerHTML='<div class="lempty"><b>Noch kein Kollege da</b>Kollegen erscheinen hier, sobald sie in ihrer App unter „Liste“ ihren Namen eingetragen haben.</div>';return}
-  let h='<p class="foot">Kollegen antippen und ankreuzen, welche Filialen ihr gemeinsam führt. Jederzeit änderbar.</p>';
-  for(const u of us){const n=LIST.orte.filter(L=>L.g&&(L.gown||SY.uid)===SY.uid&&(L.gmem||[]).includes(u)).length;
-    h+=`<button class="shru${u===shrU?' on':''}" data-u="${u}"><b>${esc(USR[u])}</b><span>${n?n+(n===1?' Filiale':' Filialen')+' gemeinsam':'nichts geteilt'}</span></button>`;
-    if(u===shrU){h+='<div class="shro">';for(const L of LIST.orte){const mine=!L.g||(L.gown||SY.uid)===SY.uid,on=!!L.g&&(L.gmem||[]).includes(u);
-        h+=mine?`<button class="shrc${on?' on':''}" data-b="${L.id}"><i>${on?'✓':''}</i>${esc(L.n)}</button>`:`<button class="shrc dis" disabled><i></i>${esc(L.n)} <em>geteilt von ${esc(USR[L.gown]||'Kollege')}</em></button>`}
-      h+='</div>'}}
-  bx.innerHTML=h}
-$('#lshr').addEventListener('click',async()=>{openOv($('#shr'));shrRender();if(await syInit()){syConnect();sySoon(0)}});
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#shrbox')&&bx._ok)return;
+  const mine=LIST.orte.filter(L=>!L.g||(L.gown||SY.uid)===SY.uid),other=LIST.orte.filter(L=>L.g&&(L.gown||SY.uid)!==SY.uid);
+  if(!mine.find(L=>L.id===shrB))shrB=(mine.find(L=>L.id===LVW)||mine[0]||{id:-1}).id;
+  const L=ortBy(shrB);let h='';
+  if(L){h+='<div class="eah">Welche Liste?</div><div class="vseg">'+mine.map(o=>`<button data-sb="${o.id}" class="${o.id===shrB?'on':''}">${esc(o.n)}${o.g?' ●':''}</button>`).join('')+'</div>';
+    h+=`<div class="eah">„${esc(L.n)}“ gemeinsam führen mit</div><div id="shrpick"></div>`}
+  if(other.length)h+='<p class="foot">Mit dir geteilt: '+other.map(o=>`${esc(o.n)} (von ${esc(USR[o.gown]||'Kollege')})`).join(', ')+'</p>';
+  bx.innerHTML=h;bx._ok=1;
+  if(L)pickRender($('#shrpick'),L.g?(L.gall?'all':(L.gmem||[])):'',shrRender.m)}
+function shrSet(v){const L=ortBy(shrB);if(!L)return;const share=v==='all'||Array.isArray(v)&&v.length;
+  if(share){if(!L.g){L.g=rid(14);L.gnew=1;L.gown=SY.uid}L.gall=v==='all'?1:undefined;L.gmem=v==='all'?[]:v}
+  else if(L.g){if(!L.gnew){SY.delsp.push(L.g);sySave()}delete L.g;delete L.gnew;delete L.gmem;delete L.gall;delete L.gown}
+  saveList();renderList()}
+$('#lshr').addEventListener('click',async()=>{shrB=-1;shrRender.m=undefined;$('#shrbox')._ok=0;openOv($('#shr'));shrRender();if(await syInit()){syConnect();sySoon(0)}});
 $('#shrbox').addEventListener('click',e=>{
-  const ub=e.target.closest('[data-u]');if(ub){shrU=shrU===ub.dataset.u?'':ub.dataset.u;shrRender();return}
-  const cb=e.target.closest('[data-b]');if(!cb||!shrU)return;const L=ortBy(+cb.dataset.b);if(!L)return;
-  if(!L.g){L.g=rid(14);L.gnew=1;L.gown=SY.uid;L.gmem=[]}
-  const m=new Set(L.gmem||[]);if(m.has(shrU))m.delete(shrU);else m.add(shrU);L.gmem=[...m];
-  if(!L.gmem.length&&L.gnew){delete L.g;delete L.gnew;delete L.gmem;delete L.gown}
-  else if(!L.gmem.length){SY.delsp.push(L.g);delete L.g;delete L.gmem;delete L.gown;sySave()}
-  saveList();shrRender();renderList()});
-async function syStart(){if(!LIST.orte.some(o=>o.g)&&!syMe())return;if(await syInit()){syConnect();sySoon(0)}}
+  const sb=e.target.closest('[data-sb]');if(sb){shrB=+sb.dataset.sb;shrRender.m=undefined;shrRender();return}
+  const pk=$('#shrpick');if(pk&&pk.contains(e.target))pickClick(pk,e,v=>{shrRender.m=pk._m;shrSet(v)})});
+async function syStart(){if(await syInit()){syConnect();sySoon(0)}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&SK){syConnect();sySoon(0)}});
 addEventListener('online',()=>{if(D&&SK){syConnect();sySoon(0)}});
-setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'&&LIST.orte.some(o=>o.g)){syConnect();sySoon(0)}},20000);
+setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'){syConnect();sySoon(0)}},20000);
 
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>$('#lfile').click());
@@ -1376,7 +1486,7 @@ async function labelScan(file){
     PMODE=true;PHMODE='etikett';const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
     if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach „Neues Foto“.'}
     else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
-      box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: „Neues Foto“.')+'</div>'}
+      box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: „Neues Foto“.')+`<button class="eabig" data-eanew="${r.read}">Als eigenen Artikel anlegen</button></div>`}
     else if(r.mode==='unsicher'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
     else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
       box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
@@ -1420,7 +1530,7 @@ async function photoSearch(file){
   loading(true,'Foto wird mit dem Katalog verglichen …');
   try{
     const db=await featDB(),url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();
-    const q=featurize(im,im.naturalWidth,im.naturalHeight),dist=frank(q,db,IT.length);
+    const q=featurize(im,im.naturalWidth,im.naturalHeight),dist=frank(q,db,N0);
     const idx=Array.from(dist.keys()).sort((a,b)=>dist[a]-dist[b]).slice(0,30);
     $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
     if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
@@ -1432,7 +1542,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-2';let lastChk=0;
+const APPV='2026-12-17-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
