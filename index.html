@@ -355,6 +355,33 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .nm p{color:var(--mute);margin:0 0 16px;line-height:1.4}
 .nm input{display:block;width:100%;height:54px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font-size:18px;background:var(--card);color:var(--ink);margin-bottom:12px}
 .nm button{display:block;width:100%;height:54px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.msgb{background:rgba(0,0,0,.6)}
+.msgb div{background:var(--card);border-radius:18px;padding:22px}
+.msgb p{color:var(--ink);font-size:17px;white-space:pre-wrap}
+.admh{font-size:17px;font-weight:700;margin:20px 0 6px;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.admh span{font-size:12px;background:var(--line);border-radius:999px;padding:1px 8px}
+.admh .lrm{margin-left:auto}
+.admt{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.admr{display:grid;grid-template-columns:minmax(0,1.6fr) auto auto auto 36px;gap:8px;align-items:center;padding:8px 10px;font-size:13px;border-top:1px solid var(--line)}
+.admr:first-child{border-top:0}
+.admr b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admr span{color:var(--mute);white-space:nowrap}
+.admr span.old{color:var(--rt);font-weight:700}
+.admr.g{grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr) auto 36px}
+.admr.g span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
+.admr.g,.admr.l{grid-template-columns:minmax(0,1fr) 36px}
+.admr.l:has([data-ajoin]){grid-template-columns:minmax(0,1fr) auto 36px}
+.admr.g b,.admr.l b{white-space:normal;word-break:break-word;grid-column:1}
+.admr.g span,.admr.l span{grid-column:1;white-space:normal}
+.admr.g button,.admr.l button{grid-row:1/span 4;align-self:center}
+.admr.g button{grid-column:2}
+.admr.l [data-adel],.admr.l [data-aea]{grid-column:-2}
+.admr.l [data-ajoin]{grid-column:2}
+.admr.l{grid-template-columns:minmax(0,1fr) auto auto auto 36px;row-gap:2px}
+.admr.l span{white-space:normal}
+.admr button{height:32px;min-width:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--rt);font-weight:700;font-size:12px;padding:0 6px}
+.admta{display:block;width:100%;border-radius:12px;border:1.5px solid var(--line);padding:10px 12px;font-size:16px;background:var(--card);color:var(--ink);margin-bottom:10px;font-family:inherit}
+#admbox .lnote{margin-bottom:10px}
 .cpl{max-height:34vh;overflow:auto;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:2px 10px}
 .lbr{font-size:12.5px;color:var(--mute);margin-top:2px}
 .lsum{min-width:44px;text-align:center;font-weight:700;font-size:17px}
@@ -407,6 +434,13 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <input id="pfile" type="file" accept="image/*" capture="environment" hidden>
     <input id="lfile" type="file" accept="image/*" capture="environment" hidden>
     <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
+  </div>
+</div>
+<div id="msg" class="nm msgb" hidden role="dialog" aria-modal="true"><div><h2>Hinweis</h2><p id="msgt"></p><button id="msgok">Verstanden</button></div></div>
+<div id="adm" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="admt">
+  <div class="sh">
+    <div class="shh"><h2 id="admt">Admin</h2><button class="x" data-close>Schließen</button></div>
+    <div id="admbox"></div>
   </div>
 </div>
 <div id="nm" class="nm" hidden role="dialog" aria-modal="true" aria-labelledby="nmt"><div><h2 id="nmt">Wie heißt du?</h2><p>Dein Name steht an deinen Einträgen, und Kollegen finden dich damit zum Teilen von Listen.</p><input id="nmi" maxlength="40" placeholder="Vorname oder Vor- und Nachname" autocomplete="name" enterkeyhint="done"><button id="nmb">Weiter</button></div></div>
@@ -494,6 +528,7 @@ function toastU(t,fn){const el=$('#toast');el.innerHTML=esc(t)+' <button id="tun
 
 async function start(){
   if(!window.crypto||!crypto.subtle){loading(true,'Dieser Browser kann den Katalog leider nicht öffnen. Bitte Safari oder Chrome verwenden.',true);$('#retry').hidden=true;return}
+  try{await admLoad();if(lockedOut())localStorage.removeItem(KEYNAME);else lockAccept()}catch(e){}
   const saved=LS.get(KEYNAME);
   if(saved){try{const k=await checkKey(b64d(saved));if(k){KEY=k;return openApp()}}catch(e){}}
   loading(false);$('#login').hidden=false;
@@ -505,7 +540,7 @@ $('#lform').addEventListener('submit',async e=>{
   e.preventDefault();const pw=$('#pw').value;const err=$('#lerr');err.textContent='';
   if(!pw.trim()){err.textContent='Bitte Passwort eingeben.';return}
   const b=$('#lbtn');b.disabled=true;b.textContent='Prüfe …';
-  try{const raw=await derive(pw);const k=await checkKey(raw);
+  try{const raw=await loginDerive(pw);const k=await checkKey(raw);
     if(!k){err.textContent='Das Passwort stimmt nicht.';$('#pw').select()}
     else{KEY=k;LS.set(KEYNAME,b64e(raw));$('#login').hidden=true;$('#pw').blur();openApp()}
   }catch(x){err.textContent='Keine Verbindung. Bitte später nochmal versuchen.'}
@@ -530,7 +565,7 @@ async function openApp(){
   for(const p in BYPAGE)ROWS[p]=Math.max(1,Math.ceil(BYPAGE[p].length/D.scols));
   for(const [l,a,b] of D.toc)for(let p=a;p<=b;p++)LABEL[p]=l;
   $('#stand').textContent=D.stand;
-  buildList();buildToc();eaApply();updBadge();if(!(LIST.name||'').trim()){$('#nm').hidden=false;setTimeout(()=>$('#nmi').focus(),300)}setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
+  buildList();buildToc();eaApply();updBadge();lockWatch();if(!(LIST.name||'').trim()){$('#nm').hidden=false;setTimeout(()=>$('#nmi').focus(),300)}setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
@@ -619,6 +654,7 @@ function search(){
     RES=out.map(i=>[sc(i),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
   }
   shown=0;$('#reslist').innerHTML='';window.scrollTo(0,0);
+  if(!RES.length)gapSearch(q);
   if(!RES.length){$('#reslist').innerHTML=nh?`<div class="none"><b>Keine Artikel-Nr. ${esc(nh.nums[0])} im Katalog</b>Nummer prüfen oder nur die ersten Ziffern eingeben.</div>`:`<div class="none"><b>Nichts gefunden für „${esc(q.trim())}“</b>Teile reichen, z. B. „herz“, „perücke“ oder die ersten Ziffern der Artikel-Nr.</div>`}
   more();info();
 }
@@ -1518,7 +1554,8 @@ async function syRun(){
     if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
       document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});renderList()}
   }catch(e){}
-  syBusy=false;syUi();if(syAgain){syAgain=false;sySoon(100)}
+  syBusy=false;syUi();try{admReport();msgCheck();if(CL&&CL.lk&&CL.lk!==syRun.lk){syRun.lk=CL.lk;lockWatch()}if(!$('#adm').hidden&&isAdm())admRender()}catch(e){}
+  if(syAgain){syAgain=false;sySoon(100)}
 }
 /* Anzeige: mit wem die offene Filiale geteilt ist, verbunden oder nicht */
 function syUi(){
@@ -1556,6 +1593,116 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('online',()=>{if(D&&SK){syConnect();sySoon(0)}});
 setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'){syConnect();sySoon(0)}},20000);
 
+/* Admin-Bereich: nur für das Gerät mit dem Admin-Schlüssel. Meldungen der Geräte sind an den Admin-Schlüssel versiegelt. */
+const ADMINPK='',ADMKEY='katalog-admin-1',LOCKKEY='katalog-lock-1';
+let ADM=null,APK=null,PUBP='',LOCK=null,admCache={st:{},g:{}};
+try{LOCK=JSON.parse(LS.get(LOCKKEY)||'null')}catch(e){}
+const ub64=s=>b64d(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
+const hasAdm=()=>ADMINPK&&!ADMINPK.startsWith('__');
+async function admPub(){if(APK||!hasAdm())return APK;const o=JSON.parse(td.decode(ub64(ADMINPK)));
+  APK={e:await crypto.subtle.importKey('raw',ub64(o.e),{name:'ECDH',namedCurve:'P-256'},false,[]),s:await crypto.subtle.importKey('raw',ub64(o.s),{name:'ECDSA',namedCurve:'P-256'},false,['verify']),raw:o};
+  PUBP=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('katalog-pub|'+ADMINPK))));return APK}
+/* versiegeln: nur der Admin kann es öffnen */
+async function seal(obj){const p=await admPub();if(!p)return null;const eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'ECDH',public:p.e},eph.privateKey,256),k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bits),{name:'AES-GCM'},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(obj)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);
+  return {e:b64u(new Uint8Array(await crypto.subtle.exportKey('raw',eph.publicKey))),c:b64e(u)}}
+async function unseal(o){try{const pub=await crypto.subtle.importKey('raw',ub64(o.e),{name:'ECDH',namedCurve:'P-256'},false,[]),bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},ADM.e,256);
+  const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bits),{name:'AES-GCM'},false,['decrypt']),u=b64d(o.c);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12))))}catch(e){return null}}
+async function admSign(str){return b64e(new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},ADM.s,te.encode(str))))}
+async function admVerify(str,sig){try{const p=await admPub();return !!p&&await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},p.s,b64d(sig),te.encode(str))}catch(e){return false}}
+async function admLoad(){if(ADM)return true;const raw=LS.get(ADMKEY);if(!raw)return false;try{const j=JSON.parse(raw);
+    ADM={e:await crypto.subtle.importKey('jwk',j.e,{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']),s:await crypto.subtle.importKey('jwk',j.s,{name:'ECDSA',namedCurve:'P-256'},false,['sign']),code:j.code};
+    if(hasAdm()&&j.code!==ADMINPK){ADM=null;return false}return true}catch(e){ADM=null;return false}}
+const isAdm=()=>!!ADM&&hasAdm();
+async function pwKey(pw,salt){const base=await crypto.subtle.importKey('raw',te.encode(pw.trim()),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.importKey('raw',await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:200000},base,256),{name:'AES-GCM'},false,['encrypt','decrypt'])}
+/* Zugangssperre: vom Admin unterschrieben, liegt an einer Stelle, die auch ohne Katalog-Schlüssel lesbar ist */
+async function lockFetch(){if(!hasAdm()||!SYNCDB||SYNCDB.startsWith('__'))return LOCK;await admPub();
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),3500),r=await fetch(`${SYNCDB}/k/${PUBP}/lock.json`,{signal:ctl.signal,cache:'no-store'});clearTimeout(t);if(!r.ok)return LOCK;const o=await r.json();
+    if(o&&o.d&&o.sig&&await admVerify(o.d,o.sig)){const d=JSON.parse(o.d);if(!LOCK||d.ep>=LOCK.ep){LOCK=d;LS.set(LOCKKEY,JSON.stringify(d))}}}catch(e){}
+  return LOCK}
+const lockedOut=()=>!!LOCK&&LOCK.ep>(SY.ep||0)&&!(LOCK.allow||[]).includes(SY.uid)&&!LS.get(ADMKEY);
+function lockAccept(){if(LOCK&&LOCK.ep>(SY.ep||0)){SY.ep=LOCK.ep;sySave()}}
+/* Anmelden: gilt eine Sperre, zählt nur das neue Passwort */
+async function loginDerive(pw){const L=await lockFetch();if(!L)return derive(pw);
+  try{const k=await pwKey(pw.toLowerCase(),b64d(L.salt)),w=b64d(L.wrap);const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:w.subarray(0,12)},k,w.subarray(12)));SY.ep=L.ep;sySave();return raw}catch(e){return new Uint8Array(32)}}
+async function lockWatch(){const before=LOCK?LOCK.ep:0;await lockFetch();if(lockedOut()){try{localStorage.removeItem(KEYNAME)}catch(e){}location.reload();return}if(LOCK&&LOCK.ep!==before)lockAccept();else lockAccept()}
+/* Meldungen an den Admin: wer die App nutzt (Datum, Stand), was im Katalog fehlt */
+let gapN=0,gapT=0,gapLast='';
+async function admReport(){if(!hasAdm()||!SK||!syOn)return;const day=new Date().toISOString().slice(0,10),me=syMe();
+  if(SY.rep!==day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0)){try{const s=await seal({n:me,d:day,v:APPV,off:OFF.ok?1:0,ios:isIOS()?1:0});if(s){await syPut('/a/st/'+SY.uid,s);SY.rep=day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0);sySave()}}catch(e){}}
+  if(Date.now()-(admReport.p||0)>240000){admReport.p=Date.now();syPut('/pr/'+SY.uid,Date.now()).catch(()=>{})}}
+async function gapLog(t,q){if(!hasAdm()||!SK||!q||gapN>=30||gapLast===t+q)return;gapLast=t+q;gapN++;try{const s=await seal({t,q,n:syMe(),ts:Date.now()});if(s)await syPut('/a/g/'+rid(12),s)}catch(e){}}
+function gapSearch(q){clearTimeout(gapT);q=q.trim();if(q.length<3)return;gapT=setTimeout(()=>{if($('#q').value.trim()===q&&!$('#res').hidden&&!RES.length&&!PMODE)gapLog('suche',q)},2500)}
+/* Hinweis des Admins an alle: einmal anzeigen */
+async function msgCheck(){const m=CL&&CL.msg;if(!m||!m.d||!m.sig||!$('#nm').hidden)return;try{const d=JSON.parse(m.d);if(!d.t||(SY.seen||[]).includes(d.id)||isAdm())return;if(!await admVerify(m.d,m.sig))return;
+    const o=await syDec(d.t);if(!o)return;SY.seen=(SY.seen||[]).concat(d.id).slice(-20);sySave();$('#msgt').textContent=o.t;$('#msg').hidden=false}catch(e){}}
+$('#msgok').addEventListener('click',()=>{$('#msg').hidden=true});
+/* Einstieg: fünfmal auf die Fußzeile im „Inhalt“ tippen */
+let admTap=[0,0];
+$('#foot').addEventListener('click',async()=>{const n=Date.now();admTap=n-admTap[1]<1200?[admTap[0]+1,n]:[1,n];if(admTap[0]<5)return;admTap=[0,0];closeOv();await admLoad();setTimeout(admOpen,120)});
+async function admOpen(){openOv($('#adm'));if(isAdm()){admRender();return}
+  const bx=$('#admbox');
+  if(!hasAdm()){const j=LS.get(ADMKEY);if(j){try{const c=JSON.parse(j).code;bx.innerHTML=`<div class="eah">Admin ist vorbereitet</div><p class="foot">Diesen Code an Claude schicken. Er wird fest in die App eingebaut, erst dann bist nur du Admin.</p><textarea id="admcode" class="admta" readonly rows="5">${esc(c)}</textarea><div class="acts one"><button id="admcopy">Code kopieren</button></div>`;return}catch(e){}}
+    bx.innerHTML='<div class="eah">Admin einrichten</div><p class="foot">Vergib ein Admin-Passwort. Damit kannst du den Admin-Bereich später auch auf einem anderen Gerät öffnen. Gut merken – es lässt sich nicht zurücksetzen.</p><input id="admpw" class="lnote" type="password" placeholder="Admin-Passwort (mindestens 8 Zeichen)" autocomplete="new-password"><input id="admpw2" class="lnote" type="password" placeholder="Wiederholen" autocomplete="new-password"><div class="acts one"><button id="admsetup">Einrichten</button></div>';return}
+  bx.innerHTML='<div class="eah">Admin-Anmeldung</div><input id="admpw" class="lnote" type="password" placeholder="Admin-Passwort" autocomplete="current-password"><div class="acts one"><button id="admlogin">Anmelden</button></div>'}
+async function admSetup(pw){
+  const e=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']),s=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const code=b64u(te.encode(JSON.stringify({e:b64u(new Uint8Array(await crypto.subtle.exportKey('raw',e.publicKey))),s:b64u(new Uint8Array(await crypto.subtle.exportKey('raw',s.publicKey)))})));
+  const j={e:await crypto.subtle.exportKey('jwk',e.privateKey),s:await crypto.subtle.exportKey('jwk',s.privateKey),code};LS.set(ADMKEY,JSON.stringify(j));
+  try{if(await syInit()){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await pwKey(pw,salt),iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(j)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);await syPut('/a/bk/'+b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(code)))).slice(0,20),{s:b64e(salt),c:b64e(u)})}}catch(x){}
+  admOpen.again=1;closeOv();setTimeout(admOpen,120)}
+async function admLogin(pw){try{if(!await syInit())throw 0;const id=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(ADMINPK)))).slice(0,20),r=await fetch(syUrl('/a/bk/'+id)),o=await r.json();if(!o)throw 0;
+    const k=await pwKey(pw,b64d(o.s)),u=b64d(o.c),j=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12))));if(j.code!==ADMINPK)throw 0;
+    LS.set(ADMKEY,JSON.stringify(j));await admLoad();admRender();toast('Als Admin angemeldet')}catch(e){toast('Das hat nicht geklappt – Passwort oder Internet prüfen')}}
+const dDE=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.':'–';
+let admSel=null;
+async function admRender(){
+  const bx=$('#admbox');if(!isAdm()||!CL){bx.innerHTML='<div class="lempty"><b>Verbindung wird aufgebaut …</b>Der Admin-Bereich braucht Internet.</div>';if(await syInit()){syConnect();sySoon(0)}return}
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#admbox')&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  const A=CL.a||{},st=[],now=Date.now(),today=new Date().toISOString().slice(0,10);
+  for(const u in (A.st||{})){const key=A.st[u].c;if(!admCache.st[key])admCache.st[key]=await unseal(A.st[u]);const o=admCache.st[key];if(o)st.push(Object.assign({u},o))}
+  st.sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(a.n||'').localeCompare(b.n||''));
+  const G=new Map();for(const id in (A.g||{})){const key=A.g[id].c;if(!admCache.g[key])admCache.g[key]=await unseal(A.g[id]);const o=admCache.g[key];if(!o)continue;const kk=o.t+'|'+o.q.toLowerCase();let e=G.get(kk);if(!e){e={t:o.t,q:o.q,n:0,who:new Set(),ts:0,ids:[]};G.set(kk,e)}e.n++;if(o.n)e.who.add(o.n);e.ts=Math.max(e.ts,o.ts);e.ids.push(id)}
+  const gaps=[...G.values()].sort((a,b)=>b.n-a.n||b.ts-a.ts),live=Object.values(CL.pr||{}).filter(t=>now-t<6*60000).length,size=JSON.stringify(CL).length;
+  if(!admSel)admSel=new Set(Object.keys(USR).concat(st.map(x=>x.u)));
+  const names=new Map(st.map(x=>[x.u,x.n||'(ohne Namen)']));for(const u in USR)if(!names.has(u))names.set(u,USR[u]);
+  let h=`<div class="admh">Nutzer <span>${st.length}</span></div><p class="foot">Heute aktiv: ${st.filter(x=>x.d===today).length} · gerade offen: ${live}</p>`;
+  h+=st.length?'<div class="admt">'+st.map(x=>`<div class="admr"><b>${esc(x.n||'(ohne Namen)')}${x.u===SY.uid?' (du)':''}</b><span>${dDE(x.d)}</span><span class="${x.v===APPV?'':'old'}">${x.v===APPV?'aktuell':'alt'}</span><span>${x.off?'offline ✓':'–'}</span><button data-arm="${x.u}" aria-label="Aus der Auswahl entfernen">✕</button></div>`).join('')+'</div>':'<p class="foot">Noch keine Meldungen. Sie kommen, sobald die Kollegen diese Fassung geöffnet haben.</p>';
+  let cur='';try{if(CL.msg&&CL.msg.d){const o=await syDec(JSON.parse(CL.msg.d).t);cur=o&&o.t||''}}catch(e){}
+  h+=`<div class="admh">Hinweis an alle</div>${cur?`<p class="foot">Aktuell: „${esc(cur)}“</p>`:''}<textarea id="admmsg" class="admta" rows="3" maxlength="300" placeholder="z. B. Neuer Katalog ab Montag"></textarea><div class="acts"><button id="admsend">An alle senden</button><button id="admunsend"${cur?'':' disabled'}>Zurückziehen</button></div>`;
+  h+=`<div class="admh">Fehlt im Katalog <span>${gaps.length}</span>${gaps.length?'<button id="admgclr" class="lrm">alle löschen</button>':''}</div>`+(gaps.length?'<div class="admt">'+gaps.slice(0,60).map((g,i)=>`<div class="admr g"><b>${esc(g.q)}</b><span>${g.t==='scan'?'Scan':'Suche'} · ${g.n}×</span><span>${esc([...g.who].join(', ')||'–')}</span><span>${tmS(g.ts)}</span><button data-agd="${i}" aria-label="Löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Gescannte Nummern, die nicht im Katalog stehen, und Suchen ohne Treffer erscheinen hier.</p>');
+  admRender.gaps=gaps;
+  const sp=[];for(const bid in (CL.s||{})){const m=await syDec(CL.s[bid].m);if(!m)continue;let n=0,tr=0;for(const id in (CL.s[bid].i||{})){const r=await syDec(CL.s[bid].i[id]);if(r&&r.del)tr++;else if(r)n++}sp.push({bid,m,n,tr})}
+  h+=`<div class="admh">Gemeinsame Listen <span>${sp.length}</span></div>`+(sp.length?'<div class="admt">'+sp.map(x=>`<div class="admr l"><b>${esc(x.m.n||'Liste')}</b><span>von ${esc(USR[x.m.own]||names.get(x.m.own)||'?')} · ${x.m.all?'alle':(x.m.mem||[]).length+' Pers.'}</span><span>${x.n} Artikel</span><button data-ajoin="${x.bid}"${syMine(x.m)?' disabled':''}>${syMine(x.m)?'bei dir':'anzeigen'}</button><button data-adel="${x.bid}" aria-label="Liste löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
+  const ea=[];for(const id in (CL.e||{})){const r=await syDec(CL.e[id]);if(r&&!r.del&&r.a)ea.push(r.a)}
+  h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
+  h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
+  h+=`<div class="admh">Zugang erneuern</div><p class="foot">Neues Passwort setzen und ankreuzen, wer ohne Eingabe drin bleibt. Alle anderen landen beim Passwort-Fenster.${LOCK?` Bisher ${LOCK.ep}× erneuert.`:''}</p><input id="admnp" class="lnote" placeholder="Neues Passwort für alle (mindestens 4 Zeichen)" autocomplete="off"><div class="shro">`+[...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>`<button class="shrc${admSel.has(u)||u===SY.uid?' on':''}" data-asel="${u}"${u===SY.uid?' disabled':''}><i>${admSel.has(u)||u===SY.uid?'✓':''}</i>${esc(n)}${u===SY.uid?' (du)':''}</button>`).join('')+'</div><div class="acts one"><button id="admlock">Zugang erneuern</button></div>';
+  bx.innerHTML=h}
+$('#adm').addEventListener('click',async e=>{let b;const t=e.target;
+  if(t.closest('#admcopy')){const c=$('#admcode').value;try{await navigator.clipboard.writeText(c);toast('Code kopiert')}catch(x){$('#admcode').select();toast('Bitte von Hand kopieren')}return}
+  if(t.closest('#admsetup')){const p=$('#admpw').value,p2=$('#admpw2').value;if(p.length<8){toast('Mindestens 8 Zeichen');return}if(p!==p2){toast('Die beiden Eingaben sind verschieden');return}t.closest('button').disabled=true;await admSetup(p);return}
+  if(t.closest('#admlogin')){await admLogin($('#admpw').value);return}
+  if(!isAdm())return;
+  try{
+  if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
+  if(t.closest('#admsend')){const v=$('#admmsg').value.trim();if(!v){toast('Erst einen Text eintippen');return}const d=JSON.stringify({id:rid(8),t:await syEnc({t:v}),ts:Date.now()});await syPut('/msg',{d,sig:await admSign(d)});$('#admmsg').value='';$('#admmsg').blur();toast('Gesendet');return}
+  if(t.closest('#admunsend')){await syPut('/msg',null);toast('Zurückgezogen');return}
+  if(b=t.closest('[data-agd]')){const g=(admRender.gaps||[])[+b.dataset.agd];if(g)for(const id of g.ids)await syPut('/a/g/'+id,null);return}
+  if(b=t.closest('#admgclr')){if(b.dataset.c){await syPut('/a/g',null);toast('Gelöscht')}else{b.dataset.c=1;b.textContent='Wirklich alle?'}return}
+  if(b=t.closest('[data-ajoin]')){const bid=b.dataset.ajoin,m=await syDec(CL.s[bid].m);if(m){SY.ign=(SY.ign||[]).filter(x=>x!==bid);sySave();await syPut('/s/'+bid+'/m',await syEnc({...m,mem:[...new Set([...(m.mem||[]),SY.uid])],t:Date.now()}));toast('Erscheint gleich als Reiter in deiner Liste')}return}
+  if(b=t.closest('[data-adel]')){if(b.dataset.c){await syPut('/s/'+b.dataset.adel,null);toast('Liste gelöscht')}else{b.dataset.c=1;b.textContent='Weg?'}return}
+  if(b=t.closest('[data-aea]')){if(b.dataset.c){const id=b.dataset.aea,r=await syDec(CL.e[id]);if(r&&r.a)await syPut('/e/'+id,await syEnc({del:1,ts:Date.now(),own:r.a.own,by:syMe(),a:r.a}));toast('In den Papierkorb gelegt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
+  if(b=t.closest('[data-asel]')){const u=b.dataset.asel;if(admSel.has(u))admSel.delete(u);else admSel.add(u);b.classList.toggle('on',admSel.has(u));b.querySelector('i').textContent=admSel.has(u)?'✓':'';return}
+  if(b=t.closest('#admlock')){const np=$('#admnp').value.trim();if(np.length<4){toast('Neues Passwort: mindestens 4 Zeichen');return}
+    if(!b.dataset.c){b.dataset.c=1;b.textContent=`Wirklich? ${admSel.size+ (admSel.has(SY.uid)?0:1)} bleiben drin – nochmal tippen`;return}
+    const raw=b64d(LS.get(KEYNAME)),salt=crypto.getRandomValues(new Uint8Array(16)),k=await pwKey(np.toLowerCase(),salt),iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,raw)),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);
+    await admPub();const d=JSON.stringify({ep:(LOCK?LOCK.ep:0)+1,salt:b64e(salt),wrap:b64e(u),allow:[...new Set([...admSel,SY.uid])],ts:Date.now()}),r=await fetch(`${SYNCDB}/k/${PUBP}/lock.json`,{method:'PUT',body:JSON.stringify({d,sig:await admSign(d)})});if(!r.ok)throw 0;
+    await syPut('/lk',Date.now());LOCK=JSON.parse(d);LS.set(LOCKKEY,d);lockAccept();$('#admnp').value='';$('#admnp').blur();toast('Zugang erneuert');admRender();return}
+  }catch(x){toast('Das hat nicht geklappt – Internet prüfen')}});
+
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>$('#lfile').click());
 $('#scphoto').addEventListener('click',()=>$('#pfile').click());
@@ -1573,7 +1720,7 @@ async function labelScan(file){
     if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
     PMODE=true;PHMODE='etikett';const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
     if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach „Neues Foto“.'}
-    else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
+    else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';gapLog('scan',r.read);$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
       box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: „Neues Foto“.')+`<button class="eabig" data-eanew="${r.read}">Als eigenen Artikel anlegen</button></div>`}
     else if(r.mode==='unsicher'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
     else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
@@ -1630,7 +1777,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-5';let lastChk=0;
+const APPV='2026-12-17-6';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
