@@ -1594,7 +1594,7 @@ addEventListener('online',()=>{if(D&&SK){syConnect();sySoon(0)}});
 setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'){syConnect();sySoon(0)}},20000);
 
 /* Admin-Bereich: nur für das Gerät mit dem Admin-Schlüssel. Meldungen der Geräte sind an den Admin-Schlüssel versiegelt. */
-const ADMINPK='',ADMKEY='katalog-admin-1',LOCKKEY='katalog-lock-1';
+const ADMINPK='eyJlIjoiQkwwdFVsQ3pqU19WSzd5SEJQckJlRkNHV2lfQm92VTVMT0ZVb0pkVnVrdDZRLVVfQ3dJTmMxSUZSdS04RHlSRWZGSE44bFFfd0luTkc4LUZ5dS1DNXVrIiwicyI6IkJDSlh4SUt5d2RBcEVTckdEX1ZGUGhqVHItTGRBWlRrV1l4dEU3NGxhRWJ6UjlZanZQNElqc3prU3hQN3ByYldRNFc0TDFTUGJkVGhyUnFfV2w5dTRrcyJ9',ADMKEY='katalog-admin-1',LOCKKEY='katalog-lock-1';
 let ADM=null,APK=null,PUBP='',LOCK=null,admCache={st:{},g:{}};
 try{LOCK=JSON.parse(LS.get(LOCKKEY)||'null')}catch(e){}
 const ub64=s=>b64d(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
@@ -1777,7 +1777,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-17-6';let lastChk=0;
+const APPV='2026-12-17-7';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
