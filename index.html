@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Katalog-App · index.html · Stand 16.12.2026 -->
+<!-- Katalog-App · index.html · Stand 17.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -315,6 +315,21 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .li.done .lib{opacity:.5;text-decoration:line-through}
 .li.done .lsum{opacity:.5}
 .lrm{float:right;border:0;background:transparent;color:var(--rt);font-weight:700;font-size:13px}
+#shr{z-index:51}
+.lshr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:0 0 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.lshr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.systat{font-size:13px;color:var(--mute);margin:0 2px 10px;padding-left:16px;position:relative}
+.systat::before{content:"";position:absolute;left:2px;top:5px;width:8px;height:8px;border-radius:50%;background:#b98900}
+.systat.on::before{background:#1d9b4b}
+.shru{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:8px 14px;margin:6px 0 0;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.shru b{font-size:17px}.shru span{font-size:13px;color:var(--mute)}
+.shru.on{border-color:var(--ink)}
+.shro{padding:6px 0 4px 14px}
+.shrc{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:transparent;color:var(--ink);font-weight:600;font-size:16px;text-align:left}
+.shrc i{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff}
+.shrc.on i{background:#1d9b4b;border-color:#1d9b4b}
+.shrc.dis{opacity:.55}.shrc em{font-style:normal;font-size:12.5px;color:var(--mute);font-weight:500}
+.ltabs button.g::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#1d9b4b;margin-left:5px;vertical-align:middle}
 .lbr{font-size:12.5px;color:var(--mute);margin-top:2px}
 .lsum{min-width:44px;text-align:center;font-weight:700;font-size:17px}
 .lhead label{font-size:13px;font-weight:700;color:var(--mute)}
@@ -353,11 +368,19 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
   </div>
 </div>
+<div id="shr" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="shrtitle">
+  <div class="sh">
+    <div class="shh"><h2 id="shrtitle">Gemeinsam nutzen</h2><button class="x" data-close>Schließen</button></div>
+    <div id="shrbox"></div>
+  </div>
+</div>
 <div id="lst" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="lsttitle">
   <div class="sh">
     <div class="shh"><h2 id="lsttitle">Bestell-Liste</h2><button class="x" data-close>Schließen</button></div>
     <div id="ltabs" class="ltabs" role="tablist"></div>
-    <div class="lhead"><label>Name<input id="lname" maxlength="40" placeholder="Wer bestellt?" autocomplete="off"></label><label>&nbsp;<button id="lren" class="lrenb">Filialen ändern</button></label></div>
+    <div class="lhead"><label>Dein Name<input id="lname" maxlength="40" placeholder="für Kollegen sichtbar" autocomplete="off"></label><label>&nbsp;<button id="lren" class="lrenb">Filialen ändern</button></label></div>
+    <button id="lshr" class="lshr"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.400 1.800 6 5"/><circle cx="17" cy="9" r="2.500"/><path d="M16.500 14c2.400.2 4 1.700 4.500 4.300"/></svg>Gemeinsam nutzen</button>
+    <div id="systat" class="systat" hidden></div>
     <div id="lrenbox" class="obox" hidden></div>
     <div id="litems"></div>
     <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button></div>
@@ -437,7 +460,7 @@ async function openApp(){
   for(const p in BYPAGE)ROWS[p]=Math.max(1,Math.ceil(BYPAGE[p].length/D.scols));
   for(const [l,a,b] of D.toc)for(let p=a;p<=b;p++)LABEL[p]=l;
   $('#stand').textContent=D.stand;
-  buildList();buildToc();updBadge();
+  buildList();buildToc();updBadge();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
@@ -708,7 +731,7 @@ LIST.nid=Math.max(LIST.nid||0,...LIST.orte.map(o=>o.id+1));
 const ortBy=id=>LIST.orte.find(o=>o.id===id);
 LIST.items.forEach(x=>{if(!ortBy(x.o))x.o=LIST.orte[0].id});
 if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;LVW=LIST.akt;
-function saveList(){LS.set(LKEY,JSON.stringify(LIST));updBadge()}
+function saveList(){LS.set(LKEY,JSON.stringify(LIST));updBadge();if(typeof sySoon==='function')sySoon()}
 const keyOf=i=>IT[i][0]+'|'+IT[i][1];
 let KIDX=null;function idxOf(k){if(!KIDX){KIDX=new Map();IT.forEach((t,i)=>{const kk=t[0]+'|'+t[1];if(!KIDX.has(kk))KIDX.set(kk,i)})}return KIDX.has(k)?KIDX.get(k):-1}
 function findL(i){const k=keyOf(i);return LIST.items.find(x=>x.k===k&&x.o===LIST.akt)}
@@ -736,7 +759,7 @@ function vonUi(el,t,von){const others=LIST.orte.filter(L=>L.id!==LIST.akt);el.hi
 const vonOk=von=>{const L=ortBy(von);return L&&L.id!==LIST.akt?von:(LIST.orte.find(L=>L.id!==LIST.akt)||{id:-1}).id};
 function ortUi(){
   document.querySelectorAll('.oseg').forEach(el=>{el.innerHTML=LIST.orte.map(L=>`<button data-o="${L.id}" class="${L.id===LIST.akt?'on':''}">${esc(L.n)}</button>`).join('');el.hidden=LIST.orte.length<2});
-  const cnt=id=>LIST.items.filter(x=>!x.done&&(id<0||x.o===id)).length,tb=(v,lab)=>{const n=cnt(v);return `<button data-v="${v}" class="${v===LVW?'on':''}">${esc(lab)}${n?`<b>${n}</b>`:''}</button>`};
+  const cnt=id=>LIST.items.filter(x=>!x.done&&(id<0||x.o===id)).length,tb=(v,lab)=>{const n=cnt(v);return `<button data-v="${v}" class="${v===LVW?'on':''}${v>=0&&ortBy(v).g?' g':''}">${esc(lab)}${n?`<b>${n}</b>`:''}</button>`};
   $('#ltabs').innerHTML=LIST.orte.map(L=>tb(L.id,L.n)).join('')+(LIST.orte.length>1?tb(-1,'Alle'):'');
   document.querySelectorAll('.seg [data-t="holen"]').forEach(b=>b.hidden=LIST.orte.length<2)}
 function addTxt(i){const e=findL(i);return e&&!e.done?`✓ ${e.q} auf Liste`:'+ Liste'}
@@ -766,7 +789,7 @@ $('#ladd').addEventListener('click',()=>{
 $('#ldel').addEventListener('click',()=>{const i=CUR,k=keyOf(i);LIST.items=LIST.items.filter(x=>!(x.k===k&&x.o===LIST.akt));saveList();refreshAdd(i);renderList();closeOv();toast('Von der Liste genommen')});
 function renderList(){
   if(!D)return;
-  $('#lname').value=LIST.name||'';ortUi();orteBox();
+  if(document.activeElement!==$('#lname'))$('#lname').value=LIST.name||'';ortUi();orteBox();if(typeof syUi==='function')syUi();
   const S=SECS(),box=$('#litems'),n=secN(S),DN=LIST.items.filter(x=>x.done&&(LVW<0||x.o===LVW));
   $('#lclear').textContent=LVW>=0?`Liste ${ortN(LVW)} leeren`:'Alle Listen leeren';
   $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!LIST.items.some(x=>LVW<0||x.o===LVW);
@@ -806,6 +829,7 @@ $('#lrenbox').addEventListener('click',e=>{
   if(e.target.closest('#oadd')){if(LIST.orte.length>=12){toast('Mehr als 12 Filialen gehen nicht');return}const L={id:LIST.nid++,n:'Neue Filiale'};LIST.orte.push(L);saveList();renderList();const el=$(`#lrenbox input[data-oid="${L.id}"]`);if(el){el.focus();el.select()}return}
   const b=e.target.closest('[data-odel]');if(!b)return;const id=+b.dataset.odel;
   if(odel[0]!==id||Date.now()-odel[1]>4000){odel=[id,Date.now()];orteBox();return}
+  {const L=ortBy(id);if(L&&L.g&&!L.gnew){if((L.gown||SY.uid)===SY.uid)SY.delsp.push(L.g);else{SY.leave=(SY.leave||[]).concat(L.g)}sySave()}}
   LIST.orte=LIST.orte.filter(L=>L.id!==id);LIST.items=LIST.items.filter(x=>x.o!==id);LIST.items.forEach(x=>{if(x.t==='holen'&&x.von===id)x.von=undefined});
   odel=[-1,0];if(LIST.akt===id)LIST.akt=LIST.orte[0].id;if(LVW===id)LVW=LIST.akt;saveList();setOrt(LIST.akt);toast('Filiale gelöscht')});
 $('#lname').addEventListener('input',()=>{LIST.name=$('#lname').value.trim();saveList()});
@@ -1176,6 +1200,134 @@ function ocrScan(src,sw,sh){
   return ocrDecide(ST);
 }
 
+/* Gemeinsame Listen: ausgewählte Filialen live mit Kollegen teilen (verschlüsselt, Abgleich über einen kleinen Online-Speicher) */
+const SYNCDB='https://katalog-6f6bf-default-rtdb.europe-west1.firebasedatabase.app'.replace(/\/+$/,''),SKEYN='katalog-sync-1';
+let SY={uid:'',sh:{},pend:{},delsp:[],leave:[],un:''};try{const x=JSON.parse(LS.get(SKEYN)||'null');if(x&&x.uid)SY=Object.assign(SY,x)}catch(e){}
+const rid=n=>{const a=crypto.getRandomValues(new Uint8Array(n));let s='';for(const b of a)s+='abcdefghijklmnopqrstuvwxyz0123456789'[b%36];return s};
+if(!SY.uid){SY.uid=rid(16);LS.set(SKEYN,JSON.stringify(SY))}
+const sySave=()=>LS.set(SKEYN,JSON.stringify(SY));
+let SK=null,TEAM='',CL=null,ES=null,syOn=false,syT=0,syBusy=false,syAgain=false,syFly=new Set();
+const DC=new Map();
+const b64u=u=>b64e(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function syInit(){
+  if(SK||!SYNCDB||SYNCDB.startsWith('__'))return !!SK;
+  const raw=LS.get(KEYNAME);if(!raw)return false;const r=b64d(raw),cat=(p)=>{const a=te.encode(p),o=new Uint8Array(a.length+r.length);o.set(a);o.set(r,a.length);return o};
+  SK=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',cat('katalog-sync-key|')),{name:'AES-GCM'},false,['encrypt','decrypt']);
+  TEAM=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',cat('katalog-team|'))));return true}
+async function syEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},SK,te.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64e(u)}
+async function syDec(s){if(typeof s!=='string')return null;if(DC.has(s))return DC.get(s);let o=null;try{const u=b64d(s);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},SK,u.subarray(12))))}catch(e){}if(DC.size>4000)DC.clear();DC.set(s,o);return o}
+const syUrl=p=>`${SYNCDB}/k/${TEAM}${p}.json`;
+async function syPut(p,v){const r=await fetch(syUrl(p),{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)});if(!r.ok)throw new Error('sync '+r.status)}
+function sySet(path,data,merge){
+  const ks=path.split('/').filter(Boolean);
+  if(!ks.length){if(merge&&CL&&data&&typeof data==='object'){for(const c in data){if(data[c]===null)delete CL[c];else CL[c]=data[c]}}else CL=data&&typeof data==='object'?data:{};return}
+  if(!CL)CL={};let n=CL;for(let i=0;i<ks.length-1;i++){if(!n[ks[i]]||typeof n[ks[i]]!=='object')n[ks[i]]={};n=n[ks[i]]}
+  const k=ks[ks.length-1];if(data===null||data===undefined)delete n[k];else if(merge&&data&&typeof data==='object'&&n[k]&&typeof n[k]==='object'){for(const c in data){if(data[c]===null)delete n[k][c];else n[k][c]=data[c]}}else n[k]=data}
+function syConnect(){
+  if(!SK||ES&&ES.readyState!==2)return;if(ES)ES.close();
+  ES=new EventSource(syUrl(''));
+  const on=merge=>e=>{try{const m=JSON.parse(e.data);sySet(m.path,m.data,merge);syOn=true;sySoon(60)}catch(x){}};
+  ES.addEventListener('put',on(false));ES.addEventListener('patch',on(true));
+  ES.addEventListener('cancel',()=>{syOn=false;syUi()});ES.addEventListener('auth_revoked',()=>{syOn=false;syUi()});
+  ES.onerror=()=>{syOn=false;syUi()};ES.onopen=()=>{syUi()}}
+function sySoon(ms){clearTimeout(syT);syT=setTimeout(syRun,ms===undefined?250:ms)}
+/* Kennung eines Artikels in der Wolke (kurzer, fester Fingerabdruck seines Schlüssels) */
+function syId(k){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<k.length;i++){const c=k.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)+k.length.toString(36)}
+function syC(x){let vb='',vn='';if(x.t==='holen'){const s=ortBy(x.von);vb=s?(s.g||''):(x.vb||'');vn=s?s.n:(x.vn||'')}return JSON.stringify([x.k,x.nr,x.d,x.z||'',x.q,x.t||'fehlt',x.n||'',x.done?1:0,vb,vn])}
+const syMe=()=>(LIST.name||'').trim();
+const syMine=sp=>sp&&(sp.own===SY.uid||(sp.mem||[]).includes(SY.uid));
+let SPC={},USR={};
+async function syRun(){
+  if(!SK){if(syMe()||LIST.orte.some(o=>o.g))syStart();return}
+  if(!CL||!syOn){syUi();return}
+  if(syBusy){syAgain=true;return}syBusy=true;let touched=false;
+  try{
+    /* Namensliste */
+    const U={};for(const id in (CL.u||{})){const o=await syDec(CL.u[id]);if(o&&o.n)U[id]=o.n}USR=U;
+    const me=syMe();if(me&&SY.un!==me||me&&!CL.u||me&&CL.u&&!CL.u[SY.uid]){try{await syPut('/u/'+SY.uid,await syEnc({n:me,t:Date.now()}));SY.un=me;sySave()}catch(e){}}
+    /* offene Löschungen geteilter Filialen */
+    for(const bid of SY.delsp.slice()){try{if(CL.s&&CL.s[bid])await syPut('/s/'+bid,null);SY.delsp=SY.delsp.filter(b=>b!==bid);delete SY.sh[bid];delete SY.pend[bid];sySave()}catch(e){}}
+    const S={};for(const bid in (CL.s||{})){if(SY.delsp.includes(bid))continue;const m=await syDec(CL.s[bid].m);if(m)S[bid]=m}SPC=S;
+    /* geteilte Filiale eines Kollegen verlassen */
+    for(const bid of (SY.leave||[]).slice()){const sp=S[bid];try{if(sp&&(sp.mem||[]).includes(SY.uid))await syPut('/s/'+bid+'/m',await syEnc({...sp,mem:sp.mem.filter(u=>u!==SY.uid),t:Date.now()}));SY.leave=SY.leave.filter(b=>b!==bid);delete SY.sh[bid];delete SY.pend[bid];sySave()}catch(e){}delete S[bid]}
+    /* Filialen, die mir neu geteilt wurden */
+    for(const bid in S){const sp=S[bid];if(!syMine(sp))continue;let L=LIST.orte.find(o=>o.g===bid);
+      if(!L){const nm=(sp.n||'').trim().toLowerCase();L=LIST.orte.find(o=>!o.g&&(o.n||'').trim().toLowerCase()===nm); /* gleichnamige eigene Filiale übernehmen statt doppelt anlegen */
+        if(L)L.g=bid;else{L={id:LIST.nid++,n:sp.n||'Filiale',g:bid};LIST.orte.push(L)}SY.sh[bid]={_n:sp.n,_t:sp.t,_m:JSON.stringify(sp.mem||[])};L.gmem=sp.mem||[];L.gown=sp.own;touched=true;if(sp.own!==SY.uid)toast(`${USR[sp.own]||'Kollege'} teilt „${L.n}“ mit dir`)}}
+    for(const L of LIST.orte.slice()){if(!L.g)continue;const bid=L.g,sp=S[bid],sh=SY.sh[bid]=SY.sh[bid]||{};
+      if(!sp||!syMine(sp)){ /* noch nicht hochgeladen → anlegen; sonst wurde das Teilen beendet → eigene Kopie */
+        if(L.gnew){try{const t=Date.now();await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:SY.uid,mem:L.gmem||[],t}));sh._n=L.n;sh._t=t;sh._m=JSON.stringify(L.gmem||[]);delete L.gnew;touched=true}catch(e){}}
+        else{delete L.g;delete L.gmem;delete SY.sh[bid];delete SY.pend[bid];touched=true;toast(`„${L.n}“ wird nicht mehr geteilt`)}
+        continue}
+      /* Name und Mitglieder */
+      const memS=JSON.stringify(sp.mem||[]),locM=sp.own===SY.uid&&L.gmem?JSON.stringify(L.gmem):memS;
+      if(sh._t!==sp.t&&(sp.t||0)>=(sh._pt||0)){if(L.n!==sp.n){L.n=sp.n;touched=true}L.gmem=sp.mem||[];sh._n=sp.n;sh._t=sp.t;sh._m=memS;delete sh._pt}
+      else if(L.n!==sh._n||locM!==sh._m){sh._pt=sh._pt||Date.now();try{const t=sh._pt;await syPut('/s/'+bid+'/m',await syEnc({n:L.n,own:sp.own,mem:JSON.parse(locM),t}));sh._n=L.n;sh._t=t;sh._m=locM;delete sh._pt}catch(e){}}
+      L.gown=sp.own;
+      /* Artikel */
+      const R=CL.s[bid].i||{},pend=SY.pend[bid]=SY.pend[bid]||{},loc=new Map();
+      for(const x of LIST.items)if(x.o===L.id)loc.set(syId(x.k),x);
+      const ids=new Set([...Object.keys(R),...loc.keys(),...Object.keys(sh).filter(k=>k[0]!=='_')]);
+      for(const id of ids){
+        const l=loc.get(id),s=sh[id],lc=l?syC(l):null,sc=s?s.c:null,r=R[id]?await syDec(R[id]):null;
+        const lch=lc!==sc,rch=!!r&&(!s||r.ts!==s.ts);
+        if(rch&&(!lch||r.ts>=(pend[id]||0))){
+          if(r.del){if(l){LIST.items=LIST.items.filter(y=>y!==l);touched=true}sh[id]={c:null,ts:r.ts}}
+          else{const c=r.c,src=c[8]?LIST.orte.find(o=>o.g===c[8]):null,x=l||{o:L.id,ts:r.ts};
+            x.k=c[0];x.nr=c[1];x.d=c[2];x.z=c[3];x.q=c[4];x.t=c[5];x.n=c[6];x.done=!!c[7];x.von=c[5]==='holen'&&src?src.id:undefined;x.vn=c[5]==='holen'?c[9]:undefined;x.vb=c[5]==='holen'?c[8]:undefined;x.by=r.by;x.mt=r.ts;
+            if(!l)LIST.items.push(x);touched=true;sh[id]={c:syC(x),ts:r.ts}}
+          delete pend[id];
+        }else if(lch){
+          const key=bid+'/'+id;if(syFly.has(key))continue;pend[id]=pend[id]||Date.now();const ts=pend[id];syFly.add(key);
+          try{await syPut('/s/'+bid+'/i/'+id,await syEnc(l?{c:JSON.parse(lc),ts,by:me}:{del:1,ts,by:me}));sh[id]={c:lc,ts};delete pend[id];if(l){l.by=me;l.mt=ts}}catch(e){}
+          syFly.delete(key);
+        }
+      }
+    }
+    sySave();
+    if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
+      document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});renderList()}
+  }catch(e){}
+  syBusy=false;syUi();if(syAgain){syAgain=false;sySoon(100)}
+}
+/* Anzeige: mit wem die offene Filiale geteilt ist, verbunden oder nicht */
+function syUi(){
+  const el=$('#systat');if(!el)return;const L=LVW>=0?ortBy(LVW):null;
+  const any=LIST.orte.some(o=>o.g);if(any&&SK&&(!ES||ES.readyState===2))syConnect();
+  if(!L||!L.g){el.hidden=true}else{const sp=SPC[L.g],who=sp?[sp.own,...(sp.mem||[])].filter(u=>u!==SY.uid).map(u=>USR[u]||'Kollege'):[];
+    const pd=Object.keys(SY.pend[L.g]||{}).length,ok=syOn&&navigator.onLine!==false&&!pd;
+    el.hidden=false;el.className='systat'+(ok?' on':'');el.textContent=(who.length?'Gemeinsam mit '+who.join(', '):'Gemeinsame Liste')+(ok?' · verbunden':pd?` · ${pd} Änderung${pd>1?'en warten':' wartet'} auf Internet`:' · wartet auf Internet')}
+  if(!$('#shr').hidden)shrRender()}
+/* Fenster „Gemeinsam nutzen“: Kollegen wählen, dann ankreuzen, welche Filialen er sieht */
+let shrU='';
+function shrRender(){
+  const bx=$('#shrbox'),me=syMe();
+  if(!me){bx.innerHTML='<div class="lempty"><b>Erst deinen Namen eintragen</b>Damit Kollegen dich in ihrer Liste finden. Das Feld „Name“ steht oben in der Bestell-Liste.</div>';return}
+  if(!SK||!CL){bx.innerHTML='<div class="lempty"><b>Verbindung wird aufgebaut …</b>Zum Teilen braucht es Internet.</div>';return}
+  const us=Object.keys(USR).filter(u=>u!==SY.uid).sort((a,b)=>USR[a].localeCompare(USR[b]));
+  if(!us.length){bx.innerHTML='<div class="lempty"><b>Noch kein Kollege da</b>Kollegen erscheinen hier, sobald sie in ihrer App unter „Liste“ ihren Namen eingetragen haben.</div>';return}
+  let h='<p class="foot">Kollegen antippen und ankreuzen, welche Filialen ihr gemeinsam führt. Jederzeit änderbar.</p>';
+  for(const u of us){const n=LIST.orte.filter(L=>L.g&&(L.gown||SY.uid)===SY.uid&&(L.gmem||[]).includes(u)).length;
+    h+=`<button class="shru${u===shrU?' on':''}" data-u="${u}"><b>${esc(USR[u])}</b><span>${n?n+(n===1?' Filiale':' Filialen')+' gemeinsam':'nichts geteilt'}</span></button>`;
+    if(u===shrU){h+='<div class="shro">';for(const L of LIST.orte){const mine=!L.g||(L.gown||SY.uid)===SY.uid,on=!!L.g&&(L.gmem||[]).includes(u);
+        h+=mine?`<button class="shrc${on?' on':''}" data-b="${L.id}"><i>${on?'✓':''}</i>${esc(L.n)}</button>`:`<button class="shrc dis" disabled><i></i>${esc(L.n)} <em>geteilt von ${esc(USR[L.gown]||'Kollege')}</em></button>`}
+      h+='</div>'}}
+  bx.innerHTML=h}
+$('#lshr').addEventListener('click',async()=>{openOv($('#shr'));shrRender();if(await syInit()){syConnect();sySoon(0)}});
+$('#shrbox').addEventListener('click',e=>{
+  const ub=e.target.closest('[data-u]');if(ub){shrU=shrU===ub.dataset.u?'':ub.dataset.u;shrRender();return}
+  const cb=e.target.closest('[data-b]');if(!cb||!shrU)return;const L=ortBy(+cb.dataset.b);if(!L)return;
+  if(!L.g){L.g=rid(14);L.gnew=1;L.gown=SY.uid;L.gmem=[]}
+  const m=new Set(L.gmem||[]);if(m.has(shrU))m.delete(shrU);else m.add(shrU);L.gmem=[...m];
+  if(!L.gmem.length&&L.gnew){delete L.g;delete L.gnew;delete L.gmem;delete L.gown}
+  else if(!L.gmem.length){SY.delsp.push(L.g);delete L.g;delete L.gmem;delete L.gown;sySave()}
+  saveList();shrRender();renderList()});
+async function syStart(){if(!LIST.orte.some(o=>o.g)&&!syMe())return;if(await syInit()){syConnect();sySoon(0)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D&&SK){syConnect();sySoon(0)}});
+addEventListener('online',()=>{if(D&&SK){syConnect();sySoon(0)}});
+setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'&&LIST.orte.some(o=>o.g)){syConnect();sySoon(0)}},20000);
+
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>$('#lfile').click());
 $('#scphoto').addEventListener('click',()=>$('#pfile').click());
@@ -1250,7 +1402,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-16-9';let lastChk=0;
+const APPV='2026-12-17-1';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
