@@ -796,7 +796,7 @@ function voiceStart(){
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let DICT=0,dictT=0,dictW=0,dictGot=0,dictEnd=0,dictPrev='',dictOld='',QFT=0,QF0='',QFT0=0;
 function dictStart(){const q=$('#q');VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat: Start');DICT=Date.now();dictGot=0;dictPrev=q.value;dictOld='';q.value='';$('#qx').hidden=true;
-  q.placeholder='Tastatur-Mikrofon antippen und sprechen';$('#qmic').classList.add('on');$('#dhint').hidden=false;q.focus();
+  q.placeholder='Tastatur-Mikro antippen';$('#qmic').classList.add('on');$('#dhint').hidden=false;q.focus();
   clearTimeout(dictW);dictW=setTimeout(()=>{if(DICT&&!dictGot){vlog('20 s kein Text');dictStop(false)}},20000)}
 function dictStop(apply){if(!DICT)return;DICT=0;dictEnd=Date.now();clearTimeout(dictT);clearTimeout(dictW);$('#dhint').hidden=true;$('#qmic').classList.remove('on');$('#q').placeholder='Artikel, Nummer oder Lagerplatz';
   let v=$('#q').value.trim();
@@ -813,6 +813,7 @@ $('#q').addEventListener('beforeinput',e=>{if(DICT)return;const t=e.inputType||'
 $('#q').addEventListener('input',()=>{if(!DICT)return;const v=$('#q').value.trim();if(!dictGot&&v){dictGot=1;vlog('Text kommt: „'+v+'“');$('#dhint').hidden=true}
   clearTimeout(dictT);if(dictGot)dictT=setTimeout(()=>{if(DICT){vlog('Pause – fertig');$('#q').blur()}},2000)});
 $('#q').addEventListener('blur',()=>{if(DICT)setTimeout(()=>dictStop(),300)});
+if(IOS){$('#qmic').innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="5.5" width="20" height="13" rx="2.6"/><g style="fill:currentColor;stroke:none"><rect x="5" y="8.6" width="2.2" height="2.2" rx=".5"/><rect x="8.6" y="8.6" width="2.2" height="2.2" rx=".5"/><rect x="12.2" y="8.6" width="2.2" height="2.2" rx=".5"/><rect x="15.8" y="8.6" width="2.2" height="2.2" rx=".5"/><rect x="6.8" y="12" width="2.2" height="2.2" rx=".5"/><rect x="10.4" y="12" width="2.2" height="2.2" rx=".5"/><rect x="14" y="12" width="2.2" height="2.2" rx=".5"/></g><path d="M8 16.2h8"/></svg>';$('#qmic').setAttribute('aria-label','Tastatur zum Diktieren öffnen')}
 if(SRC||IOS){$('#qmic').hidden=false;$('#q').parentNode.classList.add('mic');
   $('#qmic').addEventListener('click',()=>{if(IOS){if(DICT){$('#q').blur();return}dictStart()}else voiceStart()})}
 
@@ -1979,7 +1980,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-9';let lastChk=0;
+const APPV='2026-12-18-10';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
