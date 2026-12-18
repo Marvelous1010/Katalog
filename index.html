@@ -89,6 +89,12 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
 #q{width:100%;height:46px;border:0;border-radius:13px;padding:0 46px 0 16px;font-size:17px;background:#fff;color:#151515;-webkit-appearance:none;appearance:none}
 #q::placeholder{color:#7a7a7a}
 #q::-webkit-search-cancel-button{display:none}
+.qmic{position:absolute;right:20px;top:calc(50% - 2px);transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:#f0f0f0;color:#333;padding:7px}
+.qmic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.qmic.on{background:#e2001a;color:#fff;animation:micp 1.1s ease-in-out infinite}
+@keyframes micp{50%{box-shadow:0 0 0 7px rgba(226,0,26,.25)}}
+.sbox.mic #q{padding-right:92px}
+.sbox.mic .qx{right:62px}
 .qx{position:absolute;right:20px;top:calc(50% - 2px);transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#e5e5e5;color:#333;font-size:22px;line-height:1}
 .install{max-width:1680px;margin:10px auto 0;padding:0 10px}
 .install div{display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--red);border-radius:14px;padding:10px 12px;font-size:14px}
@@ -135,6 +141,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <div class="sbox">
       <input id="q" type="search" placeholder="Artikel, Nummer oder Lagerplatz" aria-label="Artikel suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="qx" class="qx" aria-label="Suche löschen" hidden>×</button>
+      <button id="qmic" class="qmic" aria-label="Suche einsprechen" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg></button>
     </div>
   </header>
   <div id="install" class="install" hidden><div><p id="insttxt"></p><button id="instgo" class="ib" hidden>Installieren</button><button id="instx" aria-label="Hinweis schließen">×</button></div></div>
@@ -682,6 +689,35 @@ function more(){if(shown>=RES.length)return;const part=RES.slice(shown,shown+60)
 new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#res').hidden)more()},{rootMargin:'900px 0px'}).observe($('#more'));
 let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(search,140)});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#q').blur()}});
+/* Sprechen statt Tippen: Mikrofon im Suchfeld (die Erkennung macht das Gerät) */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let VR=null,VQ=0,VQT=0;
+const VNUM={ein:1,eine:1,einen:1,eins:1,einmal:1,zwei:2,zweimal:2,drei:3,dreimal:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,'fünfzehn':15,zwanzig:20,'dreißig':30,'fünfzig':50,hundert:100};
+function voiceQ(){return VQ&&Date.now()-VQT<120000?VQ:0}
+function voiceApply(txt){
+  let t=String(txt||'').trim().replace(/[.,!?]+$/,'');if(!t)return;VQ=0;
+  const dg=t.replace(/[\s-]/g,'');
+  if(/^\d{5,}$/.test(dg))t=dg;
+  else{const m=t.match(/^(\d{1,3}|[a-zäöüß]+)\s*(?:mal|x|stück|stk)?\s+(.+)$/i);
+    if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){VQ=n;VQT=Date.now();t=m[2]}}}
+  const q=$('#q'),run=v=>{q.value=v;clearTimeout(qt);search();return RES.length};
+  if(!$('#tkat').classList.contains('on'))$('#tkat').click();
+  if(/^\d+$/.test(t))run(t);
+  else{const cut=(w,e)=>{for(const x of e)if(w.length-x.length>=3&&w.toLowerCase().endsWith(x))return w.slice(0,-x.length);return w},um=v=>v.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U');
+    const a=t.split(/\s+/).map(w=>cut(w,['en','er','es','e','n','s'])).join(' '),b=a.split(/\s+/).map(w=>cut(w,['e','n','s'])).join(' ');
+    let best=t,bn=run(t);for(const c of [a,b,um(a),um(b)]){if(c===best||bn>=8)continue;const n=run(c);if(n>bn){best=c;bn=n}}
+    run(best)}
+  if(VQ&&RES.length)toast('Menge '+VQ+' gemerkt – Artikel antippen')}
+function voiceStop(){const b=$('#qmic');b.classList.remove('on');$('#q').placeholder='Artikel, Nummer oder Lagerplatz';VR=null}
+function voiceStart(){
+  if(VR){try{VR.stop()}catch(e){}return}
+  let r;try{r=new SRC()}catch(e){toast('Spracheingabe geht auf diesem Gerät nicht');return}
+  r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;let fin='',got=false;
+  r.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=s}got=true;$('#q').value=s;$('#qx').hidden=!s};
+  r.onerror=e=>{const c=e.error;if(c==='not-allowed'||c==='service-not-allowed')toast('Mikrofon ist nicht erlaubt – in den iPhone-Einstellungen freigeben');else if(c==='no-speech'||c==='aborted')toast('Nichts verstanden – nochmal tippen');else toast('Spracheingabe geht hier gerade nicht – nimm das Mikrofon auf der Tastatur')};
+  r.onend=()=>{const t=fin||$('#q').value;voiceStop();if(got&&t)voiceApply(t)};
+  try{$('#q').blur();$('#q').value='';r.start();VR=r;$('#qmic').classList.add('on');$('#q').placeholder='Ich höre zu …';setTimeout(()=>{if(VR===r)try{r.stop()}catch(e){}},9000)}catch(e){voiceStop();toast('Spracheingabe geht hier gerade nicht')}}
+if(SRC){$('#qmic').hidden=false;$('#q').parentNode.classList.add('mic');$('#qmic').addEventListener('click',voiceStart)}
+
 $('#qx').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()});
 
 /* Overlays */
@@ -699,7 +735,7 @@ let CUR=-1;
 function openDetail(i,focus){
   CUR=i;const [nr,d,z,g,ve,uve,pr,k,l,ok,ol,p]=IT[i];
   moreUi(i);
-  const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:1);$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';
+  const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:undefined);setQ(le?le.q:(voiceQ()||1));if(!le)VQ=0;$('#lnote').value=le&&le.n||'';$('#ladd').textContent=le?'Speichern':'Auf die Liste';
   $('#ldel').hidden=!le;$('#lbtns').className=le?'acts':'acts one';$('#lbx').classList.toggle('has',!!le);$('#qh').textContent=`VE/UVE ${ve}${uve?' / '+uve:''}`;
   const big=$('#dbig');big.setAttribute('style',phStyle(i));const s=SPR.get(p);if(s&&s.url)big.style.backgroundImage=`url("${s.url}")`;else{ensureSprite(p);waitSprite(p,big)}
   $('#dtitle').textContent=d;$('#dnr').textContent='Artikel-Nr. '+nr;
@@ -1813,7 +1849,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-2';let lastChk=0;
+const APPV='2026-12-18-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
