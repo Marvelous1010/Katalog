@@ -1,4 +1,4 @@
-// Katalog-App · sw.js · Stand 16.12.2026 (Offline-Speicher, Build 20261208-1823)
+// Katalog-App · sw.js · Stand 18.12.2026 (Offline-Speicher, Build 20261208-1823)
 const V = 'katalog-20261208-1823';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'd.bin?v=20261208-1823'];
 
@@ -35,4 +35,14 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('index.html'))));
+});
+
+// Mitteilungen
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.t || 'Katalog', { body: d.b || '', tag: d.tag || undefined, icon: 'icon-180.png' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { for (const c of cs) if ('focus' in c) return c.focus(); return self.clients.openWindow('./') }));
 });

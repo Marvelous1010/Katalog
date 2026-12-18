@@ -144,6 +144,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
       <button id="qmic" class="qmic" aria-label="Suche einsprechen" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg></button>
     </div>
   </header>
+  <div id="pbar" class="install" hidden><div><p>Mitteilung aufs Handy bekommen, wenn etwas dringend ist?</p><button id="pyes" class="ib">Einschalten</button><button id="pno" aria-label="Nicht fragen">×</button></div></div>
   <div id="install" class="install" hidden><div><p id="insttxt"></p><button id="instgo" class="ib" hidden>Installieren</button><button id="instx" aria-label="Hinweis schließen">×</button></div></div>
   <div id="info" class="info"></div>
   <main id="list"></main>
@@ -935,7 +936,7 @@ function detList(i){const le=findL(i);setSeg(le?le.t||'fehlt':'fehlt',le?le.von:
 function moreUi(i){const e=findL(i),bx=$('#lmore');bx.hidden=!e;if(!e)return;$('#ldr').classList.toggle('on',!!e.dr);$('#ldr').textContent=e.dr?'Dringend ✓':'Dringend';
   const me=(LIST.name||'').trim();$('#lue').classList.toggle('on',!!e.ue);$('#lue').textContent=e.ue?(e.ue===me?'Übernehme ich ✓':'Übernimmt '+e.ue):'Übernehme ich';
   const ot=LIST.orte.filter(L=>L.id!==LIST.akt);$('#lmv').innerHTML=ot.length?'<span>Verschieben nach:</span>'+ot.map(L=>`<button data-mv="${L.id}">${esc(L.n)}</button>`).join(''):''}
-$('#ldr').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;e.dr=e.dr?undefined:1;saveList();renderList();moreUi(CUR)});
+$('#ldr').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;e.dr=e.dr?undefined:1;saveList();renderList();moreUi(CUR);if(e.dr&&typeof pushSend==='function'){const L=ortBy(e.o);if(L&&L.g)pushSend(L.gall?null:[L.gown,...(L.gmem||[])],{t:'Dringend: '+e.d,b:[syMe(),L.n,e.q>1?'Menge '+e.q:''].filter(Boolean).join(' · '),tag:'dr-'+e.k})}});
 $('#lue').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;const me=(LIST.name||'').trim();if(!e.ue&&!me){toast('Erst deinen Namen in der Liste eintragen');return}e.ue=e.ue?undefined:me;saveList();renderList();moreUi(CUR)});
 $('#lmv').addEventListener('click',ev=>{const b=ev.target.closest('[data-mv]');if(!b)return;const i=CUR,e=findL(i),to=+b.dataset.mv;if(!e||!ortBy(to))return;
   const ex=LIST.items.find(x=>x.k===e.k&&x.o===to);
@@ -1600,7 +1601,7 @@ async function syRun(){
     if(touched){if(!ortBy(LIST.akt))LIST.akt=LIST.orte[0].id;if(LVW>=0&&!ortBy(LVW))LVW=LIST.akt;LS.set(LKEY,JSON.stringify(LIST));updBadge();
       document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});renderList()}
   }catch(e){}
-  syBusy=false;syUi();try{admReport();msgCheck();cmdCheck();if(CL&&CL.lk&&CL.lk!==syRun.lk){syRun.lk=CL.lk;lockWatch()}if(!$('#adm').hidden&&isAdm())admRender()}catch(e){}
+  syBusy=false;syUi();try{admReport();msgCheck();cmdCheck();pushSync();pushUi();if(CL&&CL.lk&&CL.lk!==syRun.lk){syRun.lk=CL.lk;lockWatch()}if(!$('#adm').hidden&&isAdm())admRender()}catch(e){}
   if(syAgain){syAgain=false;sySoon(100)}
 }
 /* Anzeige: mit wem die offene Filiale geteilt ist, verbunden oder nicht */
@@ -1746,7 +1747,7 @@ async function admRender(){
   h+=`<div class="admh">Gemeinsame Listen <span>${sp.length}</span></div>`+(sp.length?'<div class="admt">'+sp.map(x=>`<div class="admr l"><b>${esc(x.m.n||'Liste')}</b><span>von ${esc(USR[x.m.own]||names.get(x.m.own)||'?')} · ${x.m.all?'alle':(x.m.mem||[]).length+' Pers.'}</span><span>${x.n} Artikel</span><button data-ajoin="${x.bid}"${syMine(x.m)?' disabled':''}>${syMine(x.m)?'bei dir':'anzeigen'}</button><button data-adel="${x.bid}" aria-label="Liste löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
   const ea=[];for(const id in (CL.e||{})){const r=await syDec(CL.e[id]);if(r&&!r.del&&r.a)ea.push(r.a)}
   h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
-  h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
+  h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · Mitteilungen an: ${Object.keys(CL.ps||{}).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
   h+=`<div class="admh">Zugang erneuern</div><p class="foot">Neues Passwort setzen und ankreuzen, wer ohne Eingabe drin bleibt. Alle anderen landen beim Passwort-Fenster.${LOCK?` Bisher ${LOCK.ep}× erneuert.`:''}</p><input id="admnp" class="lnote" placeholder="Neues Passwort für alle (mindestens 4 Zeichen)" autocomplete="off"><div class="shro">`+[...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>`<button class="shrc${admSel.has(u)||u===SY.uid?' on':''}" data-asel="${u}"${u===SY.uid?' disabled':''}><i>${admSel.has(u)||u===SY.uid?'✓':''}</i>${esc(n)}${u===SY.uid?' (du)':''}</button>`).join('')+'</div><div class="acts one"><button id="admlock">Zugang erneuern</button></div>';
   bx.innerHTML=h}
 $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
@@ -1760,7 +1761,7 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
     if(u===SY.uid){LIST.name=v;saveList();renderList();sySoon(0)}else{await syPut('/u/'+u,await syEnc({n:v,t:Date.now()}));await cmdSend(u,{n:v})}admEd='';toast('Name geändert'+(u===SY.uid?'':' – kommt beim Kollegen beim nächsten Öffnen an'));admRender();return}
   if(b=t.closest('[data-aask]')){$('#admnn').blur();await cmdSend(b.dataset.aask,{ask:1});admEd='';toast('Wird beim nächsten Öffnen nach dem Namen gefragt');admRender();return}
   if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);fetch(syUrlP('pr/'+u),{method:'DELETE'}).catch(()=>{});delete PR[u];toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
-  if(t.closest('#admsend')){const v=$('#admmsg').value.trim();if(!v){toast('Erst einen Text eintippen');return}const d=JSON.stringify({id:rid(8),t:await syEnc({t:v}),ts:Date.now()});await syPut('/msg',{d,sig:await admSign(d)});$('#admmsg').value='';$('#admmsg').blur();toast('Gesendet');return}
+  if(t.closest('#admsend')){const v=$('#admmsg').value.trim();if(!v){toast('Erst einen Text eintippen');return}const d=JSON.stringify({id:rid(8),t:await syEnc({t:v}),ts:Date.now()});await syPut('/msg',{d,sig:await admSign(d)});$('#admmsg').value='';$('#admmsg').blur();const pn=await pushSend(null,{t:'Hinweis',b:v,tag:'msg'});toast(pn?'Gesendet – '+pn+' Handy'+(pn>1?'s':'')+' benachrichtigt':'Gesendet');return}
   if(t.closest('#admunsend')){await syPut('/msg',null);toast('Zurückgezogen');return}
   if(b=t.closest('[data-agd]')){const g=(admRender.gaps||[])[+b.dataset.agd];if(g)for(const id of g.ids)await syPut('/a/g/'+id,null);return}
   if(b=t.closest('#admgclr')){if(b.dataset.c){await syPut('/a/g',null);toast('Gelöscht')}else{b.dataset.c=1;b.textContent='Wirklich alle?'}return}
@@ -1774,6 +1775,24 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
     await admPub();const d=JSON.stringify({ep:(LOCK?LOCK.ep:0)+1,salt:b64e(salt),wrap:b64e(u),allow:[...new Set([...admSel,SY.uid])],ts:Date.now()}),r=await fetch(`${SYNCDB}/k/${PUBP}/lock.json`,{method:'PUT',body:JSON.stringify({d,sig:await admSign(d)})});if(!r.ok)throw 0;
     await syPut('/lk',Date.now());LOCK=JSON.parse(d);LS.set(LOCKKEY,d);lockAccept();$('#admnp').value='';$('#admnp').blur();toast('Zugang erneuert');admRender();return}
   }catch(x){toast('Das hat nicht geklappt – Internet prüfen')}});
+
+/* Mitteilungen aufs Handy (Web Push über die eigene Zwischenstation) */
+const PUSHURL='https://katalog-push.unlegal.workers.dev/',VAPIDPUB='BOioDZNXxbcBMcvqFp7-avgMfjsd5B0kZKylKUF01lUvO18IfavpDerzQyKBZ3q6cnwsi8e3n_7yGbKtEHkRN0M';let PTOK='',pushDone=false;
+const pushOn=()=>!!PUSHURL&&!PUSHURL.startsWith('__'),pushOk=()=>pushOn()&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function pushTok(){if(PTOK)return PTOK;const raw=LS.get(KEYNAME);if(!raw)return '';const r=b64d(raw),a=te.encode('katalog-push|'),o=new Uint8Array(a.length+r.length);o.set(a);o.set(r,a.length);PTOK=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',o)));return PTOK}
+async function pushSync(force){if(!pushOk()||Notification.permission!=='granted'||!SK||(pushDone&&!force&&CL&&CL.ps&&CL.ps[SY.uid]))return false;
+  try{const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(VAPIDPUB)});
+    const j=s.toJSON();if(force||SY.ps!==j.endpoint||!(CL&&CL.ps&&CL.ps[SY.uid])){await syPut('/ps/'+SY.uid,await syEnc({e:j.endpoint,p:j.keys.p256dh,a:j.keys.auth,t:Date.now()}));SY.ps=j.endpoint;sySave()}pushDone=true;return true}catch(e){return false}}
+function pushUi(){const el=$('#pbar');if(el)el.hidden=!(pushOk()&&Notification.permission==='default'&&!SY.pno&&!!syMe())}
+async function pushAsk(){let p='default';try{p=await Notification.requestPermission()}catch(e){}
+  if(p==='granted'){if(!SK)await syInit();const ok=await pushSync(true);toast(ok?'Mitteilungen sind eingeschaltet':'Erlaubt – die Anmeldung klappt gerade nicht, wird beim nächsten Öffnen nachgeholt')}
+  else if(p==='denied')toast('Mitteilungen sind aus – einschaltbar in den iPhone-Einstellungen unter „Katalog“');pushUi()}
+$('#pyes').addEventListener('click',pushAsk);$('#pno').addEventListener('click',()=>{SY.pno=1;sySave();pushUi()});
+async function pushSend(uids,n){if(!pushOn()||!CL||!CL.ps||!navigator.onLine)return 0;
+  const subs=[],who=[];for(const u of [...new Set(uids||Object.keys(CL.ps))]){if(u===SY.uid||!CL.ps[u])continue;const o=await syDec(CL.ps[u]);if(o&&o.e){subs.push({e:o.e,p:o.p,a:o.a});who.push(u)}}
+  let sent=0;for(let i=0;i<subs.length;i+=40){try{const r=await fetch(PUSHURL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:await pushTok(),subs:subs.slice(i,i+40),n})}),j=await r.json();
+      (j.r||[]).forEach((st,x)=>{if(st>=200&&st<300)sent++;if(st===404||st===410)syPut('/ps/'+who[i+x],null).catch(()=>{})})}catch(e){}}
+  return sent}
 
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>$('#lfile').click());
@@ -1849,7 +1868,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-3';let lastChk=0;
+const APPV='2026-12-18-4';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
