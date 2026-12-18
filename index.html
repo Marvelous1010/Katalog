@@ -575,7 +575,7 @@ async function openApp(){
   for(const p in BYPAGE)ROWS[p]=Math.max(1,Math.ceil(BYPAGE[p].length/D.scols));
   for(const [l,a,b] of D.toc)for(let p=a;p<=b;p++)LABEL[p]=l;
   $('#stand').textContent=D.stand;
-  buildList();buildToc();eaApply();updBadge();lockWatch();if(!(LIST.name||'').trim()){$('#nm').hidden=false;setTimeout(()=>$('#nmi').focus(),300)}else if(typeof SY!=='undefined'&&SY.ask)nmForce();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
+  buildList();buildToc();eaApply();updBadge();lockWatch();if(!(LIST.name||'').trim()){$('#nm').hidden=false;setTimeout(()=>$('#nmi').focus(),300)}else if(typeof SY!=='undefined'&&(SY.ask||nmBad()))nmForce();setTimeout(()=>{if(typeof syStart==='function')syStart()},1200);
   $('#app').hidden=false;loading(false);measure();
   info();installHint();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offbtn').hidden=!PDFINFO;if(navigator.serviceWorker.controller)autoOffline();else navigator.serviceWorker.addEventListener('controllerchange',autoOffline,{once:true})}).catch(()=>{})}
@@ -1680,11 +1680,12 @@ const dDE=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.':'–';
 let admSel=new Set(),admOff=new Set(),admEd='';
 /* Namen: der Admin kann einen Namen setzen oder neu abfragen lassen (unterschriebener Auftrag an genau ein Gerät) */
 async function cmdSend(u,o){const d=JSON.stringify({u,id:rid(8),ts:Date.now(),x:await syEnc(o)});await syPut('/cmd/'+u,{d,sig:await admSign(d)})}
-function nmForce(){$('#nmt').textContent='Bitte deinen richtigen Namen eintragen';$('#nm p').textContent='Dein bisheriger Name passt nicht oder ist doppelt. Bitte Vor- und Nachnamen eintragen, damit dich die Kollegen richtig finden.';$('#nmi').value='';$('#nm').hidden=false}
-function nmCheck(v){const l=v.toLowerCase();if(SY.ask&&l===(SY.askold||'').toLowerCase())return 'Bitte einen anderen Namen als bisher – am besten Vor- und Nachname';
+const nmBlk=v=>['dennis'].includes(String(v||'').trim().toLowerCase()),nmBad=()=>nmBlk(syMe())&&!LS.get(ADMKEY);
+function nmForce(){$('#nmt').textContent='Bitte deinen richtigen Namen eintragen';$('#nm p').textContent=nmBad()?'Hier gehört dein eigener Name hin, nicht das Passwort. Bitte Vor- und Nachnamen eintragen, damit dich die Kollegen richtig finden.':'Dein bisheriger Name passt nicht oder ist doppelt. Bitte Vor- und Nachnamen eintragen, damit dich die Kollegen richtig finden.';$('#nmi').value='';$('#nm').hidden=false}
+function nmCheck(v){const l=v.toLowerCase();if(nmBlk(v)&&!LS.get(ADMKEY))return 'Das ist das Passwort – bitte deinen eigenen Namen eintragen';if(SY.ask&&l===(SY.askold||'').toLowerCase())return 'Bitte einen anderen Namen als bisher – am besten Vor- und Nachname';
   for(const u in USR)if(u!==SY.uid&&(USR[u]||'').trim().toLowerCase()===l)return 'Diesen Namen gibt es schon – bitte Vor- und Nachnamen eintragen';return ''}
 function nmDone(){if(SY.ask){SY.ask=0;SY.askold='';sySave();if(SK)syPut('/cmd/'+SY.uid,null).catch(()=>{})}if(typeof sySoon==='function')sySoon(0)}
-async function cmdCheck(){if(SY.ask&&$('#nm').hidden)nmForce();const c=CL&&CL.cmd&&CL.cmd[SY.uid];if(!c||!c.d||!c.sig)return;
+async function cmdCheck(){if((SY.ask||nmBad())&&$('#nm').hidden)nmForce();const c=CL&&CL.cmd&&CL.cmd[SY.uid];if(!c||!c.d||!c.sig)return;
   try{const d=JSON.parse(c.d);if(d.u!==SY.uid||d.id===SY.cmd)return;if(!await admVerify(c.d,c.sig))return;const o=await syDec(d.x);if(!o)return;SY.cmd=d.id;
     if(o.n){LIST.name=String(o.n).slice(0,40);saveList();SY.ask=0;sySave();$('#nm').hidden=true;renderList();toast('Dein Name ist jetzt „'+LIST.name+'“');syPut('/cmd/'+SY.uid,null).catch(()=>{});sySoon(0)}
     else if(o.ask){SY.ask=1;SY.askold=LIST.name||'';sySave();nmForce()}}catch(e){}}
@@ -1812,7 +1813,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-1';let lastChk=0;
+const APPV='2026-12-18-2';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
