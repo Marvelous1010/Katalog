@@ -794,12 +794,22 @@ function voiceStart(){
 /* iPhone/iPad: Apples Spracherkennung für Web-Apps liefert nach dem ersten Mal oft nichts mehr. Darum hier das Diktat der Tastatur
    (zuverlässig) – danach läuft der Text durch dieselbe Katalog-Auswertung („Hütte“ -> Hut, „drei Perücken“ -> Menge 3). */
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let DICT=0,dictT=0,dictW=0,dictGot=0,dictEnd=0,dictPrev='';
-function dictStart(){const q=$('#q');VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat: Start');DICT=Date.now();dictGot=0;dictPrev=q.value;q.value='';$('#qx').hidden=true;
+let DICT=0,dictT=0,dictW=0,dictGot=0,dictEnd=0,dictPrev='',dictOld='',QFT=0,QF0='',QFT0=0;
+function dictStart(){const q=$('#q');VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat: Start');DICT=Date.now();dictGot=0;dictPrev=q.value;dictOld='';q.value='';$('#qx').hidden=true;
   q.placeholder='Tastatur-Mikrofon antippen und sprechen';$('#qmic').classList.add('on');$('#dhint').hidden=false;q.focus();
   clearTimeout(dictW);dictW=setTimeout(()=>{if(DICT&&!dictGot){vlog('20 s kein Text');dictStop(false)}},20000)}
 function dictStop(apply){if(!DICT)return;DICT=0;dictEnd=Date.now();clearTimeout(dictT);clearTimeout(dictW);$('#dhint').hidden=true;$('#qmic').classList.remove('on');$('#q').placeholder='Artikel, Nummer oder Lagerplatz';
-  const v=$('#q').value.trim();if(!v){$('#q').value=dictPrev;$('#qx').hidden=!dictPrev}if(apply===false)return;vlog(v?'Ende: suche „'+v+'“':'Ende: kein Text');if(v)voiceApply(v,[])}
+  let v=$('#q').value.trim();
+  /* neue Aufnahme ersetzt die alte Suche: wurde das Gesprochene nur hinten angehängt, die alte Suche vorne wegnehmen */
+  if(dictOld&&v.length>dictOld.length&&v.toLowerCase().startsWith(dictOld.toLowerCase()))v=v.slice(dictOld.length).trim();dictOld='';
+  if(!v){$('#q').value=dictPrev;$('#qx').hidden=!dictPrev}if(apply===false)return;vlog(v?'Ende: suche „'+v+'“':'Ende: kein Text');if(v)voiceApply(v,[])}
+/* Tastatur-Mikrofon direkt benutzt (ohne den Knopf oben): Diktat erkennen – ganze Wörter kommen auf einmal, Tippen kommt Buchstabe für Buchstabe */
+function dictAuto(){VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat erkannt');DICT=Date.now();dictGot=0;dictPrev=QFT?'':QF0;dictOld=QFT?'':QF0;$('#qmic').classList.add('on');$('#dhint').hidden=true;
+  clearTimeout(dictW);dictW=setTimeout(()=>{if(DICT&&!dictGot){vlog('20 s kein Text');dictStop(false)}},20000)}
+$('#q').addEventListener('focus',()=>{QFT=0;QFT0=Date.now();const q=$('#q');QF0=DICT?'':q.value;if(q.value&&!DICT)setTimeout(()=>{try{q.setSelectionRange(0,q.value.length)}catch(e){}},0)});
+$('#q').addEventListener('click',()=>{const q=$('#q');if(Date.now()-QFT0<700&&q.value&&!DICT&&!QFT)try{q.setSelectionRange(0,q.value.length)}catch(e){}});
+$('#q').addEventListener('beforeinput',e=>{if(DICT)return;const t=e.inputType||'',d=(e.data||'').trim();
+  if((t==='insertText'||t==='insertReplacementText')&&d.length>=2&&!/^[\d\s]+$/.test(d))dictAuto();else if(/^(insert|delete)/.test(t))QFT=1});
 $('#q').addEventListener('input',()=>{if(!DICT)return;const v=$('#q').value.trim();if(!dictGot&&v){dictGot=1;vlog('Text kommt: „'+v+'“');$('#dhint').hidden=true}
   clearTimeout(dictT);if(dictGot)dictT=setTimeout(()=>{if(DICT){vlog('Pause – fertig');$('#q').blur()}},2000)});
 $('#q').addEventListener('blur',()=>{if(DICT)setTimeout(()=>dictStop(),300)});
@@ -1969,7 +1979,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-8';let lastChk=0;
+const APPV='2026-12-18-9';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
