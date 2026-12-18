@@ -445,18 +445,37 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .phead img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#eee}
 .phead div{flex:1;font-size:14px;color:var(--mute)}
 .phead b{display:block;color:var(--ink);font-size:15px}
+.slink{display:block;width:100%;border:0;background:none;color:var(--red);font-weight:700;font-size:15px;padding:2px 0 12px;margin-top:-4px}
+.ov.live{background:#000;display:block}
+.live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.lframe{position:absolute;left:7vw;right:7vw;top:33%;height:17%;border:3px solid rgba(255,255,255,.95);border-radius:16px;box-shadow:0 0 0 200vmax rgba(0,0,0,.5);transition:border-color .15s,transform .15s}
+.lframe span{position:absolute;left:0;right:0;top:-34px;text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.lframe.read{border-color:#ffd54a}
+.lframe.ok{border-color:#2ecc71;transform:scale(1.04)}
+.ltop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between}
+.ltop button,.lbot button{height:46px;border-radius:12px;border:0;padding:0 18px;font-weight:700;font-size:16px;background:rgba(255,255,255,.94);color:#151515}
+.lbot{position:absolute;left:0;right:0;bottom:0;padding:14px 18px calc(22px + env(safe-area-inset-bottom));text-align:center}
+.lbot p{color:#fff;font-size:19px;font-weight:700;margin:0 0 14px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.lbot button.hi{background:#e2001a;color:#fff}
 .phead button{flex:none;height:42px;border-radius:11px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 12px}
 </style>
 <div id="scan" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="scantitle">
   <div class="sh">
     <div class="shh"><h2 id="scantitle">Scannen</h2><button class="x" data-close>Schließen</button></div>
-    <button id="sclabel" class="sbig"><b>Etikett scannen</b><span>Kamera geht auf – Foto vom Etikett, die App liest die Artikelnummer selbst</span></button>
+    <button id="sclabel" class="sbig"><b>Etikett scannen</b><span>Kamera aufs Etikett halten – die App erkennt die Artikelnummer sofort</span></button>
+    <button id="sclabelf" class="slink">Etikett lieber mit Foto scannen</button>
     <button id="scphoto" class="sbig"><b>Produkt fotografieren</b><span>Zeigt die 30 ähnlichsten Artikel aus dem Katalog</span></button>
     <button class="sbig" data-eanew><b>Eigenen Artikel anlegen</b><span>Für Ware, die nicht im Katalog steht</span></button>
     <input id="pfile" type="file" accept="image/*" capture="environment" hidden>
     <input id="lfile" type="file" accept="image/*" capture="environment" hidden>
     <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
   </div>
+</div>
+<div id="live" class="ov live" hidden role="dialog" aria-modal="true" aria-label="Etikett scannen">
+  <video id="lvid" playsinline muted autoplay></video>
+  <div id="lframe" class="lframe"><span>Art.-Nr. hier hinein</span></div>
+  <div class="ltop"><button id="lclose" data-close>Schließen</button><button id="ltorch" hidden>Licht an</button></div>
+  <div class="lbot"><p id="lstat">Kamera startet …</p><button id="lphoto">Lieber mit Foto</button></div>
 </div>
 <div id="msg" class="nm msgb" hidden role="dialog" aria-modal="true"><div><h2>Hinweis</h2><p id="msgt"></p><button id="msgok">Verstanden</button></div></div>
 <div id="adm" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="admt">
@@ -1847,6 +1866,7 @@ async function admRender(){
   h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
   h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · Mitteilungen an: ${Object.keys(CL.ps||{}).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
   {let vl=[];try{vl=JSON.parse(localStorage.getItem('katalog-vlog')||'[]')}catch(e){}if(vl.length)h+=`<p class="foot"><b>Letzte Spracheingabe auf diesem Handy:</b><br>${vl.map(esc).join('<br>')}</p>`}
+  {let sl=[];try{sl=JSON.parse(localStorage.getItem('katalog-slog')||'[]')}catch(e){}if(sl.length)h+=`<p class="foot"><b>Letzter Live-Scan auf diesem Handy:</b><br>${sl.map(esc).join('<br>')}</p>`}
   h+=`<div class="admh">Zugang erneuern</div><p class="foot">Neues Passwort setzen und ankreuzen, wer ohne Eingabe drin bleibt. Alle anderen landen beim Passwort-Fenster.${LOCK?` Bisher ${LOCK.ep}× erneuert.`:''}</p><input id="admnp" class="lnote" placeholder="Neues Passwort für alle (mindestens 4 Zeichen)" autocomplete="off"><div class="shro">`+[...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>`<button class="shrc${admSel.has(u)||u===SY.uid?' on':''}" data-asel="${u}"${u===SY.uid?' disabled':''}><i>${admSel.has(u)||u===SY.uid?'✓':''}</i>${esc(n)}${u===SY.uid?' (du)':''}</button>`).join('')+'</div><div class="acts one"><button id="admlock">Zugang erneuern</button></div>';
   bx.innerHTML=h}
 $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
@@ -1907,9 +1927,10 @@ async function pushSend(uids,n){if(!pushOn()||!CL||!CL.ps||!navigator.onLine)ret
   return sent}
 
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
-$('#sclabel').addEventListener('click',()=>$('#lfile').click());
+$('#sclabel').addEventListener('click',()=>liveStart());
+$('#sclabelf').addEventListener('click',()=>$('#lfile').click());
 $('#scphoto').addEventListener('click',()=>$('#pfile').click());
-$('#phnew').addEventListener('click',()=>$(PHMODE==='etikett'?'#lfile':'#pfile').click());
+$('#phnew').addEventListener('click',()=>{if(PHMODE==='live')liveStart();else $(PHMODE==='etikett'?'#lfile':'#pfile').click()});
 $('#lfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!$('#scan').hidden)closeOv();if(f)labelScan(f)});
 $('#pfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!$('#scan').hidden)closeOv();if(f)photoSearch(f)});
 /* Etikett: Foto → Artikelnummer → Artikel */
@@ -1918,23 +1939,82 @@ async function labelScan(file){
   try{
     const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
-    const r=ocrScan(im,im.naturalWidth,im.naturalHeight),idx=[],add=n=>IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)});
-    $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
-    if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
-    PMODE=true;PHMODE='etikett';const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
-    if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach „Neues Foto“.'}
-    else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';gapLog('scan',r.read);$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
-      box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: „Neues Foto“.')+`<button class="eabig" data-eanew="${r.read}">Als eigenen Artikel anlegen</button></div>`}
-    else if(r.mode==='unsicher'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
-    else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
-      box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
-    RES=idx;
-    if(PURL)URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url;$('#phead').hidden=false;
-    shown=0;$('#reslist').innerHTML=box;quickBox(r.mode==='sicher'?idx:[]);
-    if(idx.length)more();info();window.scrollTo(0,0);
+    labelShow(ocrScan(im,im.naturalWidth,im.naturalHeight),url,'etikett');
   }catch(e){toast('Das Foto konnte nicht gelesen werden')}
   loading(false);
 }
+function labelShow(r,url,mode){
+  const idx=[],add=n=>IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)}),nx=mode==='live'?'„Nächstes Etikett“':'„Neues Foto“';
+  $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
+  if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
+  PMODE=true;PHMODE=mode;$('#phnew').textContent=mode==='live'?'Nächstes Etikett':'Neues Foto';
+  const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
+  if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach '+nx+'.'}
+  else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';gapLog('scan',r.read);$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
+    box=`<div class="none"><b>Die Nummer ${f3(r.read)} steht nicht im Bestell-Katalog</b>`+(idx.length?'Falls sie falsch gelesen wurde – ähnliche Nummern im Katalog (andere Artikel):':'Diesen Artikel kann man über den Katalog nicht bestellen. Falls falsch gelesen: '+nx+'.')+`<button class="eabig" data-eanew="${r.read}">Als eigenen Artikel anlegen</button></div>`}
+  else if(r.mode==='unsicher'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht ganz sicher – bitte den richtigen antippen';$('#phtitle').textContent='Nicht ganz sicher';$('#phsub').textContent=(r.read?`Gelesen: ${f3(r.read)}. `:'')+'Meintest du einen von diesen?'}
+  else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
+    box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
+  RES=idx;
+  if(PURL&&PURL.startsWith('blob:'))URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url||'';$('#phead').hidden=false;
+  shown=0;$('#reslist').innerHTML=box;quickBox(r.mode==='sicher'?idx:[]);
+  if(idx.length)more();info();window.scrollTo(0,0);
+}
+/* Live-Scanner: Kamera aufs Etikett halten – die Nummer wird im laufenden Bild erkannt, ohne Foto.
+   Angenommen wird eine Nummer erst, wenn sie zweimal gleich gelesen wurde. Läuft komplett auf dem Handy, auch offline. */
+const LIVEOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+let LV=null,SLOG=[],ST0=0;
+function slog(e){SLOG.push(((Date.now()-ST0)/1000).toFixed(1)+' s '+e);if(SLOG.length>30)SLOG.shift();try{localStorage.setItem('katalog-slog',JSON.stringify(SLOG))}catch(x){}}
+function beep(ac){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.18)}catch(e){}}
+async function liveStart(){
+  if(!LIVEOK){$('#lfile').click();return}
+  if(LV)return;
+  let ac=null;try{const C=window.AudioContext||window.webkitAudioContext;if(C){ac=new C();if(ac.resume)ac.resume()}}catch(e){}
+  LV={ac,hist:[],n:0,ms:0,t0:Date.now(),done:false};SLOG=[];ST0=Date.now();slog('Start');
+  if(!$('#scan').hidden)closeOv();
+  $('#lframe').className='lframe';$('#lstat').textContent='Kamera startet …';$('#lphoto').classList.remove('hi');$('#ltorch').hidden=true;$('#ltorch').textContent='Licht an';
+  openOv($('#live'));
+  let st=null,err=null;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}catch(e){err=e}
+  if(!st&&err&&err.name!=='NotAllowedError'){try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment'}})}catch(e){err=e}}
+  if(!st){slog('Kamera-Fehler '+(err&&err.name));if(LV){$('#lstat').textContent=err&&err.name==='NotAllowedError'?'Kamera nicht erlaubt – beim nächsten Mal „Erlauben“ tippen. Oder:':'Die Kamera geht hier gerade nicht. Stattdessen:';$('#lphoto').classList.add('hi')}return}
+  if(!LV||$('#live').hidden){st.getTracks().forEach(t=>t.stop());return}
+  LV.st=st;const v=$('#lvid');v.srcObject=st;try{await v.play()}catch(e){}
+  for(let k=0;k<40&&LV&&!v.videoWidth;k++)await new Promise(r=>setTimeout(r,50));
+  if(!LV)return;
+  const tr=st.getVideoTracks()[0];LV.tr=tr;try{const c=tr.getCapabilities&&tr.getCapabilities();if(c&&c.torch)$('#ltorch').hidden=false}catch(e){}
+  slog('Kamera an '+v.videoWidth+'×'+v.videoHeight);$('#lstat').textContent='Artikelnummer in den Rahmen halten';LV.t0=Date.now();
+  liveLoop()}
+function liveStop(){if(!LV)return;const L=LV;LV=null;clearTimeout(L.tm);try{L.st&&L.st.getTracks().forEach(t=>t.stop())}catch(e){}$('#lvid').srcObject=null;setTimeout(()=>{try{L.ac&&L.ac.close()}catch(e){}},400)}
+new MutationObserver(()=>{if($('#live').hidden)liveStop()}).observe($('#live'),{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!$('#live').hidden)closeOv()});
+/* Ausschnitt im Rahmen (mit etwas Rand) aus dem Kamerabild holen */
+function liveCrop(){const v=$('#lvid'),vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return null;
+  const R=v.getBoundingClientRect(),F=$('#lframe').getBoundingClientRect(),sc=Math.max(R.width/vw,R.height/vh),ox=(R.width-vw*sc)/2,oy=(R.height-vh*sc)/2,mx=F.width*.08,my=F.height*.3;
+  let sx=Math.max(0,(F.left-R.left-mx-ox)/sc),sy=Math.max(0,(F.top-R.top-my-oy)/sc),sw=Math.min(vw-sx,(F.width+2*mx)/sc),sh=Math.min(vh-sy,(F.height+2*my)/sc);
+  if(sw<20||sh<20)return null;const k=Math.min(1,1400/sw),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+function liveLoop(){const L=LV;if(!L||L.done)return;
+  const t1=performance.now();let d=null,c=null,any=false;
+  try{c=liveCrop();if(c){const {nrs}=ocrDict(),n=nrs.length,ST={best:new Float32Array(n).fill(-1e9),ex:new Float32Array(n).fill(-1e9),exMin:new Float32Array(n),runs:[]};
+    const base=ocrGray(c,c.width,c.height,1200),im=L.n%4===3?ocrRot(base.g,base.W,base.H,2):base;ocrPass(im.g,im.W,im.H,ST,false);d=ocrDecide(ST);
+    any=ST.runs.length>0||d.mode==='unsicher'}}catch(e){slog('Fehler '+(e&&e.message))}
+  const ms=performance.now()-t1,now=Date.now();L.n++;L.ms+=ms;
+  if(d&&(d.mode==='sicher'||d.mode==='fremd')){const key=d.mode==='sicher'?d.nr:'?'+d.read;L.hist=L.hist.filter(h=>now-h.t<3000);
+    const prev=L.hist.length?L.hist[L.hist.length-1].key:'';L.hist.push({key,t:now});if(prev!==key)slog('gelesen '+(d.mode==='sicher'?d.nr:d.read+' (nicht im Katalog)'));
+    if(L.hist.filter(h=>h.key===key).length>=(d.mode==='sicher'?2:3)){liveHit(d,c);return}
+    $('#lframe').className='lframe read';$('#lstat').textContent='Ruhig halten …'}
+  else{const age=now-L.t0;
+    if(any){$('#lframe').className='lframe read';$('#lstat').textContent='Ruhig halten …'}
+    else{$('#lframe').className='lframe';$('#lstat').textContent=age>12000?'Klappt nicht? Näher ran – oder:':age>5000?'Näher ran, Nummer gerade in den Rahmen':'Artikelnummer in den Rahmen halten'}
+    if(age>12000)$('#lphoto').classList.add('hi')}
+  L.tm=setTimeout(liveLoop,Math.max(40,200-ms))}
+function liveHit(d,c){const L=LV;if(!L)return;L.done=true;beep(L.ac);$('#lframe').className='lframe ok';$('#lstat').textContent='Erkannt ✓';
+  slog('angenommen nach '+((Date.now()-L.t0)/1000).toFixed(1)+' s · '+L.n+' Bilder geprüft, je Ø '+Math.round(L.ms/L.n)+' ms');
+  let url='';try{url=c.toDataURL('image/jpeg',.82)}catch(e){}
+  setTimeout(()=>{if(!$('#live').hidden)closeOv();labelShow(d,url,'live')},380)}
+$('#lphoto').addEventListener('click',()=>{if(!$('#live').hidden)closeOv();$('#lfile').click()});
+$('#ltorch').addEventListener('click',async()=>{const L=LV;if(!L||!L.tr)return;L.torch=!L.torch;try{await L.tr.applyConstraints({advanced:[{torch:L.torch}]});$('#ltorch').textContent=L.torch?'Licht aus':'Licht an'}catch(e){$('#ltorch').hidden=true}});
 /* Schnell auf die Liste: nach dem Etikett-Scan Menge wählen und gleich das nächste Etikett scannen */
 let QI=[],QC=-1,QT='fehlt',QQ=1,QVON=-1;
 function qSeg(t,von){if(t==='holen'&&LIST.orte.length<2)t='fehlt';QT=t;if(von!==undefined||t==='holen')QVON=vonOk(von===undefined?QVON:von);document.querySelectorAll('#qseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));vonUi($('#qvon'),t,QVON)}
@@ -1961,7 +2041,7 @@ $('#qsz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)q
 $('#qseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qSeg(b.dataset.t)});
 $('#qqm').addEventListener('click',()=>qSetQ(QQ-1));$('#qqp').addEventListener('click',()=>qSetQ(QQ+1));
 $('#qqv').addEventListener('change',()=>qSetQ($('#qqv').value));$('#qqv').addEventListener('input',()=>{const v=parseInt($('#qqv').value,10);if(v>0)QQ=Math.min(9999,v)});
-$('#qnext').addEventListener('click',()=>{if(qAdd())$('#lfile').click()});
+$('#qnext').addEventListener('click',()=>{if(qAdd()){if(PHMODE==='live')liveStart();else $('#lfile').click()}});
 $('#qonly').addEventListener('click',()=>{if(qAdd())qPick(QC)});
 async function featDB(){if(!FDB)FDB=new Uint8Array(await getBin('f.'+EXT));return FDB}
 async function photoSearch(file){
@@ -1980,7 +2060,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-10';let lastChk=0;
+const APPV='2026-12-18-11';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
