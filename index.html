@@ -86,6 +86,8 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
 .bar h1{flex:1;margin:0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
 .hbtn{background:rgba(255,255,255,.18);border:0;border-radius:12px;padding:0 14px;color:#fff;font-weight:700;height:44px}
 .sbox{position:relative;padding:8px 12px 12px}
+.dhint{position:absolute;left:12px;right:12px;top:calc(100% - 4px);z-index:30;background:#fff;color:#151515;border:2px solid #e2001a;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dhint small{display:block;margin-top:6px;color:#666;font-size:12.5px}
 #q{width:100%;height:46px;border:0;border-radius:13px;padding:0 46px 0 16px;font-size:17px;background:#fff;color:#151515;-webkit-appearance:none;appearance:none}
 #q::placeholder{color:#7a7a7a}
 #q::-webkit-search-cancel-button{display:none}
@@ -142,6 +144,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <div class="sbox">
       <input id="q" type="search" placeholder="Artikel, Nummer oder Lagerplatz" aria-label="Artikel suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="qx" class="qx" aria-label="Suche löschen" hidden>×</button>
+      <div id="dhint" class="dhint" hidden><b>🎤 Jetzt unten rechts auf der Tastatur das Mikrofon antippen und sprechen.</b> Danach kurz warten – die Suche startet von selbst.<small>Kein Mikrofon auf der Tastatur? iPhone-Einstellungen › Allgemein › Tastatur › „Diktierfunktion“ einschalten.</small></div>
       <button id="qmic" class="qmic" aria-label="Suche einsprechen" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg></button>
     </div>
   </header>
@@ -764,7 +767,7 @@ function voiceStart(){
   if(VR){VR.tap();return}
   const go=()=>{
     let r;try{r=new SRC()}catch(e){voiceUi(false);toast('Spracheingabe geht auf diesem Gerät nicht');return}
-    r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
+    r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
     let txt='',alts=[],done=false,stopping=false,ended=false,tq=0,tn=0,th=0,tw=0;const prev=$('#q').value;VLOG=[];VT0=Date.now();
     r.onstart=()=>vlog('läuft');r.onaudiostart=()=>vlog('Mikro an');r.onspeechstart=()=>vlog('Sprache erkannt');r.onaudioend=()=>vlog('Mikro aus');r.onnomatch=()=>vlog('nichts passend');
     const finalize=apply=>{if(done)return;done=true;[tq,tn,th,tw].forEach(clearTimeout);if(VR&&VR.r===r)VR=null;voiceUi(false);
@@ -788,7 +791,20 @@ function voiceStart(){
     catch(e){done=true;VR=null;voiceUi(false);toast('Spracheingabe geht gerade nicht – kurz warten und nochmal tippen')}};
   /* vorige Aufnahme gibt das Mikrofon noch frei -> kurz warten, sonst hängt das iPhone */
   if(VOLD){voiceUi(true);const old=VOLD;let s=false;const g=()=>{if(s)return;s=true;go()};const oe=old.onend;old.onend=()=>{try{if(oe)oe()}catch(e){}g()};setTimeout(g,700)}else go()}
-if(SRC){$('#qmic').hidden=false;$('#q').parentNode.classList.add('mic');$('#qmic').addEventListener('click',voiceStart)}
+/* iPhone/iPad: Apples Spracherkennung für Web-Apps liefert nach dem ersten Mal oft nichts mehr. Darum hier das Diktat der Tastatur
+   (zuverlässig) – danach läuft der Text durch dieselbe Katalog-Auswertung („Hütte“ -> Hut, „drei Perücken“ -> Menge 3). */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let DICT=0,dictT=0,dictW=0,dictGot=0,dictEnd=0,dictPrev='';
+function dictStart(){const q=$('#q');VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat: Start');DICT=Date.now();dictGot=0;dictPrev=q.value;q.value='';$('#qx').hidden=true;
+  q.placeholder='Tastatur-Mikrofon antippen und sprechen';$('#qmic').classList.add('on');$('#dhint').hidden=false;q.focus();
+  clearTimeout(dictW);dictW=setTimeout(()=>{if(DICT&&!dictGot){vlog('20 s kein Text');dictStop(false)}},20000)}
+function dictStop(apply){if(!DICT)return;DICT=0;dictEnd=Date.now();clearTimeout(dictT);clearTimeout(dictW);$('#dhint').hidden=true;$('#qmic').classList.remove('on');$('#q').placeholder='Artikel, Nummer oder Lagerplatz';
+  const v=$('#q').value.trim();if(!v){$('#q').value=dictPrev;$('#qx').hidden=!dictPrev}if(apply===false)return;vlog(v?'Ende: suche „'+v+'“':'Ende: kein Text');if(v)voiceApply(v,[])}
+$('#q').addEventListener('input',()=>{if(!DICT)return;const v=$('#q').value.trim();if(!dictGot&&v){dictGot=1;vlog('Text kommt: „'+v+'“');$('#dhint').hidden=true}
+  clearTimeout(dictT);if(dictGot)dictT=setTimeout(()=>{if(DICT){vlog('Pause – fertig');$('#q').blur()}},2000)});
+$('#q').addEventListener('blur',()=>{if(DICT)setTimeout(()=>dictStop(),300)});
+if(SRC||IOS){$('#qmic').hidden=false;$('#q').parentNode.classList.add('mic');
+  $('#qmic').addEventListener('click',()=>{if(IOS){if(DICT){$('#q').blur();return}dictStart()}else voiceStart()})}
 
 $('#qx').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()});
 
@@ -1953,7 +1969,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-7';let lastChk=0;
+const APPV='2026-12-18-8';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
