@@ -542,7 +542,7 @@ async function part(kind,p){const [n,off,len]=(kind==='b'?D.bo:D.so)[p-1];const 
 
 function loading(on,txt,err){$('#load').hidden=!on;$('#loadtxt').textContent=txt||'Katalog wird geladen …';$('#retry').hidden=!err;document.querySelector('.spin').hidden=!!err}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('u');toast.u=null;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800)}
-function toastU(t,fn){const el=$('#toast');el.innerHTML=esc(t)+' <button id="tundo">Rückgängig</button>';el.classList.add('u');toast.u=fn;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true;toast.u=null},6000)}
+function toastU(t,fn,lab){const el=$('#toast');el.innerHTML=esc(t)+' <button id="tundo">'+esc(lab||'Rückgängig')+'</button>';el.classList.add('u');toast.u=fn;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true;toast.u=null},6000)}
 
 async function start(){
   if(!window.crypto||!crypto.subtle){loading(true,'Dieser Browser kann den Katalog leider nicht öffnen. Bitte Safari oder Chrome verwenden.',true);$('#retry').hidden=true;return}
@@ -668,7 +668,7 @@ function search(){
     const out=[];
     for(let i=0;i<IT.length;i++){const h=HAY[i];let ok=true;for(const t of toks)if(h.indexOf(t)<0){ok=false;break}if(ok)out.push(i)}
     const t0=toks[0];
-    const sc=i=>{let s=0;const nr=IT[i][0];if(nr===t0)s-=100;else if(nr.startsWith(t0))s-=40;for(const t of toks)if(HAY[i].includes(' '+t))s-=3;return s};
+    const sc=i=>{let s=0;const nr=IT[i][0];if(nr===t0)s-=100;else if(nr.startsWith(t0))s-=40;for(const t of toks){if(HAY[i].includes(' '+t))s-=3;if(HAY[i].includes(' '+t+' '))s-=4}return s};
     RES=out.map(i=>[sc(i),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
   }
   shown=0;$('#reslist').innerHTML='';window.scrollTo(0,0);
@@ -696,39 +696,75 @@ const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let VR=null,V
 const VNUM={ein:1,eine:1,einen:1,eins:1,einmal:1,zwei:2,zweimal:2,drei:3,dreimal:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,'fünfzehn':15,zwanzig:20,'dreißig':30,'fünfzig':50,hundert:100};
 const VSTOP=new Set(['ich','suche','brauche','zeig','zeige','mir','mal','bitte','für','fuer','mit','und','oder','der','die','das','den','dem','des','ein','eine','einen','einer','von','vom','zum','zur','im','in','am','an','auf']);
 function voiceQ(){return VQ&&Date.now()-VQT<120000?VQ:0}
-function voiceApply(txt){
-  let t=String(txt||'').trim().replace(/[.,!?]+$/,'');if(!t)return;VQ=0;
-  const dg=t.replace(/[\s-]/g,'');
-  if(/^\d{5,}$/.test(dg))t=dg;
-  else{const m=t.match(/^(\d{1,3}|[a-zäöüß]+)\s*(?:mal|x|stück|stk)?\s+(.+)$/i);
-    if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){VQ=n;VQT=Date.now();t=m[2]}}
-    const k=t.split(/\s+/).filter(w=>!VSTOP.has(w.toLowerCase()));if(k.length)t=k.join(' ')}
-  const q=$('#q'),run=v=>{q.value=v;clearTimeout(qt);search();return RES.length};
-  if(!$('#tkat').classList.contains('on'))$('#tkat').click();
-  if(/^\d+$/.test(t))run(t);
-  else{const cut=(w,e)=>{for(const x of e)if(w.length-x.length>=3&&w.toLowerCase().endsWith(x))return w.slice(0,-x.length);return w},um=v=>v.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U');
-    const a=t.split(/\s+/).map(w=>cut(w,['en','er','es','e','n','s'])).join(' '),b=a.split(/\s+/).map(w=>cut(w,['e','n','s'])).join(' ');
-    let best=t,bn=run(t);for(const c of [a,b,um(a),um(b)]){if(c===best||bn>=8)continue;const n=run(c);if(n>bn){best=c;bn=n}}
-    run(best);
-    /* zusammengesetzte Wörter: „Polizeiruf“ -> „Polizei“ */
-    if(!bn&&!/\s/.test(t)&&t.length>=7){let hit='';
-      for(let n=t.length-3;n>=4&&!hit;n--){const B=cut(t.slice(n),['en','er','es','e','n','s']);if(B.length<3)continue;for(const A of new Set([t.slice(0,n),t.slice(0,n).replace(/s$/i,'')]))if(A.length>=4&&run(A+' '+B)){hit=A+' '+B;break}}
-      if(!hit)for(let n=t.length-1;n>=5;n--)if(run(t.slice(0,n))){hit=t.slice(0,n);break}
-      if(hit){toast('„'+t+'“ nicht genau gefunden – ähnliche Treffer');return}run(t)}}
-  if(VQ&&RES.length)toast('Menge '+VQ+' gemerkt – Artikel antippen')}
+/* Wörter aus dem Katalog: daran wird Gesprochenes ausgerichtet ("Hütte" -> Hut, "Clownsnasen" -> Clown Nase) */
+let VOC=null;
+const vdd=s=>s.replace(/(.)\1+/g,'$1'),vst=s=>{for(const x of ['en','er','es','e','n','s'])if(s.length-x.length>=3&&s.endsWith(x))return s.slice(0,-x.length);return s};
+function koeln(s){s=s.replace(/ph/g,'f').replace(/[^a-z]/g,'');let o='';for(let i=0;i<s.length;i++){const c=s[i],p=s[i-1]||'',n=s[i+1]||'';let k='';
+  if('aeiouyj'.includes(c))k='0';else if(c==='h')k='';else if(c==='b')k='1';else if(c==='p')k=n==='h'?'3':'1';else if(c==='d'||c==='t')k=n&&'csz'.includes(n)?'8':'2';
+  else if('fvw'.includes(c))k='3';else if('gkq'.includes(c))k='4';else if(c==='c')k=i===0?(n&&'ahkloqrux'.includes(n)?'4':'8'):(p&&'sz'.includes(p)?'8':(n&&'ahkoqux'.includes(n)?'4':'8'));
+  else if(c==='x')k=p&&'ckq'.includes(p)?'8':'48';else if(c==='l')k='5';else if(c==='m'||c==='n')k='6';else if(c==='r')k='7';else if(c==='s'||c==='z')k='8';o+=k}
+  let r='';for(const ch of o)if(r[r.length-1]!==ch)r+=ch;return r?r[0]+r.slice(1).replace(/0/g,''):''}
+function vlev(a,b){if(a===b)return 0;let pr=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const cu=[i];for(let j=1;j<=b.length;j++)cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=cu}return pr[b.length]}
+function vocGet(){if(VOC&&VOC.n===IT.length)return VOC;const f=new Map(),o=new Map();
+  for(let i=0;i<IT.length;i++){const raw=(IT[i][1]||'')+' '+(IT[i][2]||'');for(const w of raw.split(/[^A-Za-zÄÖÜäöüß]+/))if(w.length>=3){const k=norm(w);if(k&&!o.has(k))o.set(k,w)}
+    for(const w of norm(raw).split(' '))if(w.length>=3&&!/\d/.test(w))f.set(w,(f.get(w)||0)+1)}
+  VOC={n:IT.length,f,o,L:[...f].map(([w,c])=>({w,c,k:vst(vdd(w)),p:koeln(w)}))};return VOC}
+function vcnt(toks){const t=toks.map(norm).filter(Boolean);if(!t.length)return 0;let c=0;for(let i=0;i<IT.length;i++){const h=HAY[i];if(h&&t.every(x=>h.includes(x)))c++}return c}
+function vWS(f){const t=' '+f;let c=0;for(let i=0;i<IT.length;i++){const h=HAY[i];if(h&&h.includes(t))c++}return c}
+const vcap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function vShow(f,w){const V=vocGet();if(V.o.has(f))return V.o.get(f);if(w)for(let i=1;i<=w.length;i++)if(norm(w.slice(0,i))===f)return vcap(w.slice(0,i));return vcap(f)}
+/* ähnlich geschriebenes oder gleich klingendes Katalog-Wort (Kölner Phonetik) */
+function vFix(n,weak){const V=vocGet(),k=vst(vdd(n)),pc=koeln(n);let bw=null,b2=9;
+  for(const v of V.L){const d=vlev(k,v.k),same=v.p===pc;
+    const ok=weak?(same&&d<=1&&k.length>=4):(d<=1&&(k.length>=5||k.length>=4&&same)||k.length>=8&&d<=2&&same);
+    if(!ok)continue;const sc=d-(same?.5:0)-Math.min(v.c,50)/1000;if(sc<b2){b2=sc;bw=v}}return bw}
+function vWord(w){const n=norm(w);if(!n)return null;if(/^\d+$/.test(n))return{t:n,d:n};
+  const V=vocGet(),vEnd=f=>{for(const v of V.f.keys())if(v.length-f.length>=4&&v.endsWith(f))return true;return false};
+  /* sicher: am Wortanfang im Katalog, ganzes Wort als Ende eines zusammengesetzten Worts ("Bart" in Schnurrbart) oder selbst ein Katalog-Wort.
+     Nur mitten im Wort ("Rücke" in Perücke) gilt als unsicher. */
+  let sb='',sc=0,st=0,wb='',wc=0;
+  for(const f of new Set([n,vst(n),vdd(n),vst(vdd(n))]))if(f.length>=2){const c=vcnt([f]);if(!c)continue;const full=f===n||f===vdd(n);
+    const ws=vWS(f)>0,strong=ws||(full&&vEnd(f))||(!full&&V.f.has(f));if(strong){if(f===n&&ws&&c>=8)return{t:n,d:vShow(n,w)};if((ws?1e6:0)+c>sc){sb=f;sc=(ws?1e6:0)+c;st=ws}}else if(c>wc){wb=f;wc=c}}
+  if(sb){const r={t:sb,d:vShow(sb,w),fix:sb!==n&&sb!==vst(n)};if(!st){const bw=vFix(n,true);if(bw&&bw.w!==sb)r.sug={t:bw.w,d:vShow(bw.w)}}return r}
+  if(wb){const bw=vFix(n,true);if(bw)return{t:bw.w,d:vShow(bw.w),fix:1};return{t:wb,d:vShow(wb,w)}}
+  const ok=a=>a.length>=4&&V.f.has(a);let pre='';
+  /* zusammengesetzte Wörter: vorderer Teil ist ein Katalog-Wort ("Clownsnasen" -> Clown Nase, "Polizeiruf" -> Polizei) */
+  for(let i=n.length-3;i>=4;i--){const A=n.slice(0,i);for(const a of new Set([A,A.replace(/s$/,''),A.replace(/n$/,''),A.replace(/en$/,'')]))if(ok(a)){if(!pre&&a.length>=5)pre=a;
+      const R=n.slice(i);for(const b of new Set([R,R.replace(/[ns]$/,''),vst(R)]))if(b.length>=3&&vcnt([a,b]))return{t:a+' '+b,d:vShow(a)+' '+vShow(b),fix:1}}}
+  const bw=vFix(n,false);if(bw)return{t:bw.w,d:vShow(bw.w),fix:1};
+  if(pre)return{t:pre,d:vShow(pre),fix:1};
+  return{t:n,d:w}}
+function voicePrep(raw){let t=String(raw||'').trim().replace(/[.,!?]+$/,'');if(!t)return null;let qn=0;const dg=t.replace(/[\s-]/g,'');
+  if(/^\d{5,}$/.test(dg))return{num:1,q:dg,qn:0,raw:t,score:1000};
+  const m=t.match(/^(\d{1,3}|[a-zäöüß]+)\s*(?:mal|x|stück|stk)?\s+(.+)$/i);if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){qn=n;t=m[2]}}
+  const kw=t.split(/\s+/).filter(w=>!VSTOP.has(w.toLowerCase()));if(kw.length)t=kw.join(' ');
+  let fix=0,toks=[],disp=[],sug=null;for(const w of t.split(/\s+/)){const r=vWord(w);if(!r)continue;if(r.fix)fix=1;const a=r.t.split(' '),b=r.d.split(' ');if(r.sug&&!sug&&a.length===1)sug={i:disp.length,d:r.sug.d};toks.push(...a);disp.push(...(b.length===a.length?b:a))}
+  let drop='';if(toks.length>1&&!vcnt(toks))for(let i=toks.length-1;i>=0;i--){const rest=toks.filter((_,j)=>j!==i);if(vcnt(rest)){drop=disp[i];toks=rest;disp=disp.filter((_,j)=>j!==i);break}}
+  const hits=vcnt(toks),ws=toks.every(x=>vWS(norm(x))>0);let sugQ='';if(sug&&!drop){const d2=disp.slice();d2[sug.i]=sug.d;if(vcnt(d2))sugQ=d2.join(' ')}
+  return{q:disp.join(' '),sugQ,sugD:sug&&sug.d,qn,raw:t,fix,drop,score:(hits?100:0)-(fix?10:0)-(drop?5:0)-(ws?0:2)+Math.min(Math.log2(1+hits),6)*.5}}
+function voiceApply(txt,alts){
+  {const el=$('#toast');if(el.classList.contains('u')){el.hidden=true;toast.u=null;clearTimeout(toast.t)}}
+  let best=null;[txt,...(alts||[])].forEach((c,i)=>{const r=voicePrep(c);if(!r)return;r.score-=i*1.5;if(!best||r.score>best.score)best=r});
+  if(!best)return;VQ=best.qn;VQT=Date.now();
+  if(!$('#tkat').classList.contains('on'))$('#tkat').click();$('#q').value=best.q;clearTimeout(qt);search();
+  if(best.num)return;const msg=[];
+  if(best.fix&&RES.length)msg.push('„'+best.raw+'“ verstanden – gesucht: „'+best.q+'“');if(best.drop&&RES.length)msg.push('ohne „'+best.drop+'“');if(VQ&&RES.length)msg.push('Menge '+VQ+' gemerkt – Artikel antippen');
+  if(best.sugQ&&RES.length){const sq=best.sugQ;toastU((msg.length?msg.join(' · ')+' · ':'')+'Meintest du „'+best.sugD+'“?',()=>{$('#toast').hidden=true;$('#q').value=sq;clearTimeout(qt);search()},'Ja');return}
+  if(msg.length)toast(msg.join(' · '))}
 function voiceUi(on){$('#qmic').classList.toggle('on',on);$('#q').placeholder=on?'Ich höre zu … (nochmal tippen = suchen)':'Artikel, Nummer oder Lagerplatz'}
 function voiceStop(){if(VR)VR.fin(false,true);voiceUi(false)}
 function voiceStart(){
   if(VR){VR.fin(true,true);return}
   const go=()=>{
     let r;try{r=new SRC()}catch(e){voiceUi(false);toast('Spracheingabe geht auf diesem Gerät nicht');return}
-    r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
-    let txt='',done=false,tq=0,tn=0,th=0;const prev=$('#q').value;
+    r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
+    let txt='',alts=[],done=false,tq=0,tn=0,th=0;const prev=$('#q').value;
     const fin=(apply,quiet)=>{if(done)return;done=true;clearTimeout(tq);clearTimeout(tn);clearTimeout(th);if(VR&&VR.r===r)VR=null;voiceUi(false);
       r.onresult=null;r.onerror=null;VOLD=r;r.onend=()=>{if(VOLD===r)VOLD=null};try{r.abort()}catch(e){}setTimeout(()=>{if(VOLD===r)VOLD=null},1500);
-      const t=txt.trim();if(apply&&t)voiceApply(t);else{if(!t){$('#q').value=prev;$('#qx').hidden=!prev}if(!t&&!quiet)toast('Nichts verstanden – nochmal tippen')}};
+      const t=txt.trim();if(apply&&t)voiceApply(t,alts);else{if(!t){$('#q').value=prev;$('#qx').hidden=!prev}if(!t&&!quiet)toast('Nichts verstanden – nochmal tippen')}};
     r.onresult=e=>{if(done)return;const parts=[];for(let i=0;i<e.results.length;i++){const p=e.results[i]&&e.results[i][0]&&e.results[i][0].transcript;if(p&&p.trim())parts.push(p.trim())}
       const last=parts[parts.length-1]||'';txt=parts.length>1&&parts.slice(0,-1).every(p=>last.toLowerCase().includes(p.toLowerCase()))?last:parts.join(' ');
+      const lr=e.results[e.results.length-1],head=parts.slice(0,-1).join(' ');alts=[];if(lr)for(let a=1;a<lr.length;a++){const x=lr[a]&&lr[a].transcript;if(x&&x.trim())alts.push((head?head+' ':'')+x.trim())}
       $('#q').value=txt;$('#qx').hidden=!txt;const f=e.results.length&&e.results[e.results.length-1].isFinal;clearTimeout(tq);tq=setTimeout(()=>fin(true),f?200:1300)};
     r.onerror=e=>{if(done)return;const c=e.error;
       if(c==='not-allowed'||c==='service-not-allowed'){fin(false,true);toast('Mikrofon oder Spracherkennung ist nicht erlaubt – in den iPhone-Einstellungen freigeben')}
@@ -1902,7 +1938,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-5';let lastChk=0;
+const APPV='2026-12-18-6';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
