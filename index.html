@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
 #q{width:100%;height:46px;border:0;border-radius:13px;padding:0 46px 0 16px;font-size:17px;background:#fff;color:#151515;-webkit-appearance:none;appearance:none}
 #q::placeholder{color:#7a7a7a}
 #q::-webkit-search-cancel-button{display:none}
+.none .sug{display:block;margin:12px auto 0;border:0;border-radius:12px;padding:12px 16px;background:var(--red);color:#fff;font-weight:700;font-size:16px}
 .qmic{position:absolute;right:20px;top:calc(50% - 2px);transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:#f0f0f0;color:#333;padding:7px}
 .qmic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qmic.on{background:#e2001a;color:#fff;animation:micp 1.1s ease-in-out infinite}
@@ -674,6 +675,8 @@ function search(){
   shown=0;$('#reslist').innerHTML='';window.scrollTo(0,0);
   if(!RES.length)gapSearch(q);
   if(!RES.length){$('#reslist').innerHTML=nh?`<div class="none"><b>Keine Artikel-Nr. ${esc(nh.nums[0])} im Katalog</b>Nummer prüfen oder nur die ersten Ziffern eingeben.</div>`:`<div class="none"><b>Nichts gefunden für „${esc(q.trim())}“</b>Teile reichen, z. B. „herz“, „perücke“ oder die ersten Ziffern der Artikel-Nr.</div>`}
+  if(!RES.length&&!nh&&q.trim().length>=3&&typeof voicePrep==='function'){const q0=q;setTimeout(()=>{if($('#q').value!==q0||RES.length)return;let sp=null;try{sp=voicePrep(q0)}catch(e){}
+    if(sp&&!sp.num&&sp.score>=90&&norm(sp.q)!==norm(q0)){const bx=$('#reslist .none');if(bx&&!bx.querySelector('.sug')){const b=document.createElement('button');b.className='sug';b.textContent='Meintest du „'+sp.q+'“?';b.onclick=()=>{$('#q').value=sp.q;clearTimeout(qt);search()};bx.appendChild(b)}}},30)}
   more();info();
 }
 /* Artikelnummer im Text erkennen (z. B. vom Etikett per „Text scannen“) – auch bei einer falsch gelesenen Ziffer */
@@ -751,26 +754,37 @@ function voiceApply(txt,alts){
   if(best.fix&&RES.length)msg.push('„'+best.raw+'“ verstanden – gesucht: „'+best.q+'“');if(best.drop&&RES.length)msg.push('ohne „'+best.drop+'“');if(VQ&&RES.length)msg.push('Menge '+VQ+' gemerkt – Artikel antippen');
   if(best.sugQ&&RES.length){const sq=best.sugQ;toastU((msg.length?msg.join(' · ')+' · ':'')+'Meintest du „'+best.sugD+'“?',()=>{$('#toast').hidden=true;$('#q').value=sq;clearTimeout(qt);search()},'Ja');return}
   if(msg.length)toast(msg.join(' · '))}
-function voiceUi(on){$('#qmic').classList.toggle('on',on);$('#q').placeholder=on?'Ich höre zu … (nochmal tippen = suchen)':'Artikel, Nummer oder Lagerplatz'}
-function voiceStop(){if(VR)VR.fin(false,true);voiceUi(false)}
+/* Protokoll der letzten Spracheingabe (für den Admin unter „Technik“) */
+let VLOG=[],VT0=0;function vlog(e){VLOG.push(((Date.now()-VT0)/1000).toFixed(1)+' s '+e);if(VLOG.length>40)VLOG.shift();try{localStorage.setItem('katalog-vlog',JSON.stringify(VLOG))}catch(x){}}
+function voiceUi(on,wait){$('#qmic').classList.toggle('on',on);$('#q').placeholder=on?(wait?'Moment …':'Ich höre zu … (nochmal tippen = fertig)'):'Artikel, Nummer oder Lagerplatz'}
+function voiceStop(){if(VR)VR.end(false);voiceUi(false)}
+/* Das iPhone liefert das Ergebnis oft erst, wenn man die Aufnahme ordentlich beendet (stop) – nie einfach abbrechen,
+   sonst ist das Gesagte weg. Ende: Sprechpause, „Sprache zu Ende“ vom iPhone, zweites Tippen oder nach 4,5 s ohne Text. */
 function voiceStart(){
-  if(VR){VR.fin(true,true);return}
+  if(VR){VR.tap();return}
   const go=()=>{
     let r;try{r=new SRC()}catch(e){voiceUi(false);toast('Spracheingabe geht auf diesem Gerät nicht');return}
     r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
-    let txt='',alts=[],done=false,tq=0,tn=0,th=0;const prev=$('#q').value;
-    const fin=(apply,quiet)=>{if(done)return;done=true;clearTimeout(tq);clearTimeout(tn);clearTimeout(th);if(VR&&VR.r===r)VR=null;voiceUi(false);
-      r.onresult=null;r.onerror=null;VOLD=r;r.onend=()=>{if(VOLD===r)VOLD=null};try{r.abort()}catch(e){}setTimeout(()=>{if(VOLD===r)VOLD=null},1500);
-      const t=txt.trim();if(apply&&t)voiceApply(t,alts);else{if(!t){$('#q').value=prev;$('#qx').hidden=!prev}if(!t&&!quiet)toast('Nichts verstanden – nochmal tippen')}};
+    let txt='',alts=[],done=false,stopping=false,ended=false,tq=0,tn=0,th=0,tw=0;const prev=$('#q').value;VLOG=[];VT0=Date.now();
+    r.onstart=()=>vlog('läuft');r.onaudiostart=()=>vlog('Mikro an');r.onspeechstart=()=>vlog('Sprache erkannt');r.onaudioend=()=>vlog('Mikro aus');r.onnomatch=()=>vlog('nichts passend');
+    const finalize=apply=>{if(done)return;done=true;[tq,tn,th,tw].forEach(clearTimeout);if(VR&&VR.r===r)VR=null;voiceUi(false);
+      r.onresult=null;r.onerror=null;r.onspeechend=null;
+      if(!ended){VOLD=r;r.onend=()=>{if(VOLD===r)VOLD=null};try{r.abort()}catch(e){}setTimeout(()=>{if(VOLD===r)VOLD=null},1500)}else r.onend=null;
+      const t=txt.trim();vlog('Ende: '+(apply===false?'abgebrochen':t?'suche „'+t+'“'+(alts.length?' (+'+alts.length+' Alt.)':''):'nichts verstanden'));if(apply!==false&&t)voiceApply(t,alts);else{if(!t){$('#q').value=prev;$('#qx').hidden=!prev}if(!t&&apply!==false)toast('Nichts verstanden – nochmal tippen und deutlich sprechen')}};
+    const requestStop=why=>{if(done)return;if(stopping){vlog('nochmal getippt – sofort fertig');finalize();return}stopping=true;clearTimeout(tq);clearTimeout(tn);voiceUi(true,true);vlog('beenden ('+(why||'?')+')');
+      try{r.stop()}catch(e){vlog('stop-Fehler');finalize();return}tw=setTimeout(()=>{vlog('kein Ergebnis nach dem Beenden');finalize()},txt.trim()?1200:4000)};
     r.onresult=e=>{if(done)return;const parts=[];for(let i=0;i<e.results.length;i++){const p=e.results[i]&&e.results[i][0]&&e.results[i][0].transcript;if(p&&p.trim())parts.push(p.trim())}
-      const last=parts[parts.length-1]||'';txt=parts.length>1&&parts.slice(0,-1).every(p=>last.toLowerCase().includes(p.toLowerCase()))?last:parts.join(' ');
-      const lr=e.results[e.results.length-1],head=parts.slice(0,-1).join(' ');alts=[];if(lr)for(let a=1;a<lr.length;a++){const x=lr[a]&&lr[a].transcript;if(x&&x.trim())alts.push((head?head+' ':'')+x.trim())}
-      $('#q').value=txt;$('#qx').hidden=!txt;const f=e.results.length&&e.results[e.results.length-1].isFinal;clearTimeout(tq);tq=setTimeout(()=>fin(true),f?200:1300)};
-    r.onerror=e=>{if(done)return;const c=e.error;
-      if(c==='not-allowed'||c==='service-not-allowed'){fin(false,true);toast('Mikrofon oder Spracherkennung ist nicht erlaubt – in den iPhone-Einstellungen freigeben')}
-      else if(c==='aborted'){}else if(c==='no-speech')fin(false);else{const had=!!txt.trim();fin(had,true);if(!had)toast('Spracheingabe geht gerade nicht – nimm das Mikrofon auf der Tastatur')}};
-    r.onend=()=>fin(true);
-    try{$('#q').blur();$('#q').value='';$('#qx').hidden=true;r.start();VR={r,fin};voiceUi(true);tn=setTimeout(()=>{if(!txt.trim())fin(false)},6000);th=setTimeout(()=>fin(true),12000)}
+      const last=parts[parts.length-1]||'';const nt=parts.length>1&&parts.slice(0,-1).every(p=>last.toLowerCase().includes(p.toLowerCase()))?last:parts.join(' ');if(nt)txt=nt;
+      const lr=e.results[e.results.length-1],head=parts.slice(0,-1).join(' ');const na=[];if(lr)for(let a=1;a<lr.length;a++){const x=lr[a]&&lr[a].transcript;if(x&&x.trim())na.push((head?head+' ':'')+x.trim())}if(na.length||nt)alts=na;
+      if(txt){$('#q').value=txt;$('#qx').hidden=false}const f=!!(lr&&lr.isFinal);clearTimeout(tq);vlog((f?'fertig':'zwischen')+' „'+nt+'“'+(na.length?' +'+na.length+' Alt.':''));
+      if(stopping){if(f)tq=setTimeout(()=>finalize(),80);return}tq=setTimeout(()=>requestStop(f?'fertig gemeldet':'Pause'),f?150:1200)};
+    r.onspeechend=()=>{vlog('Sprache zu Ende');if(!done&&!stopping){clearTimeout(tq);tq=setTimeout(()=>requestStop('iPhone: Sprache zu Ende'),350)}};
+    r.onerror=e=>{vlog('Fehler '+(e&&e.error));if(done)return;const c=e.error;if(c==='aborted')return;
+      if(c==='not-allowed'||c==='service-not-allowed'){finalize(false);toast('Mikrofon oder Spracherkennung ist nicht erlaubt – in den iPhone-Einstellungen freigeben');return}
+      finalize()};
+    r.onend=()=>{ended=true;vlog('iPhone beendet');finalize()};
+    try{$('#q').blur();$('#q').value='';$('#qx').hidden=true;r.start();VR={r,tap:()=>requestStop('nochmal getippt'),end:a=>finalize(a)};voiceUi(true);vlog('Start');
+      tn=setTimeout(()=>{if(!txt.trim())requestStop('4,5 s ohne Text')},4500);th=setTimeout(()=>requestStop('Zeitlimit'),15000)}
     catch(e){done=true;VR=null;voiceUi(false);toast('Spracheingabe geht gerade nicht – kurz warten und nochmal tippen')}};
   /* vorige Aufnahme gibt das Mikrofon noch frei -> kurz warten, sonst hängt das iPhone */
   if(VOLD){voiceUi(true);const old=VOLD;let s=false;const g=()=>{if(s)return;s=true;go()};const oe=old.onend;old.onend=()=>{try{if(oe)oe()}catch(e){}g()};setTimeout(g,700)}else go()}
@@ -1805,6 +1819,7 @@ async function admRender(){
   const ea=[];for(const id in (CL.e||{})){const r=await syDec(CL.e[id]);if(r&&!r.del&&r.a)ea.push(r.a)}
   h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
   h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · Mitteilungen an: ${Object.keys(CL.ps||{}).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
+  {let vl=[];try{vl=JSON.parse(localStorage.getItem('katalog-vlog')||'[]')}catch(e){}if(vl.length)h+=`<p class="foot"><b>Letzte Spracheingabe auf diesem Handy:</b><br>${vl.map(esc).join('<br>')}</p>`}
   h+=`<div class="admh">Zugang erneuern</div><p class="foot">Neues Passwort setzen und ankreuzen, wer ohne Eingabe drin bleibt. Alle anderen landen beim Passwort-Fenster.${LOCK?` Bisher ${LOCK.ep}× erneuert.`:''}</p><input id="admnp" class="lnote" placeholder="Neues Passwort für alle (mindestens 4 Zeichen)" autocomplete="off"><div class="shro">`+[...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>`<button class="shrc${admSel.has(u)||u===SY.uid?' on':''}" data-asel="${u}"${u===SY.uid?' disabled':''}><i>${admSel.has(u)||u===SY.uid?'✓':''}</i>${esc(n)}${u===SY.uid?' (du)':''}</button>`).join('')+'</div><div class="acts one"><button id="admlock">Zugang erneuern</button></div>';
   bx.innerHTML=h}
 $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
@@ -1938,7 +1953,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-6';let lastChk=0;
+const APPV='2026-12-18-7';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
