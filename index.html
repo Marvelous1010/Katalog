@@ -690,33 +690,54 @@ function more(){if(shown>=RES.length)return;const part=RES.slice(shown,shown+60)
 new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#res').hidden)more()},{rootMargin:'900px 0px'}).observe($('#more'));
 let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(search,140)});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#q').blur()}});
-/* Sprechen statt Tippen: Mikrofon im Suchfeld (die Erkennung macht das Gerät) */
-const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let VR=null,VQ=0,VQT=0;
+/* Sprechen statt Tippen: Mikrofon im Suchfeld (die Erkennung macht das Gerät).
+   Das iPhone hört oft nicht von selbst auf – deshalb eigene Pausen-Erkennung, zweites Tippen = jetzt suchen. */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let VR=null,VOLD=null,VQ=0,VQT=0;
 const VNUM={ein:1,eine:1,einen:1,eins:1,einmal:1,zwei:2,zweimal:2,drei:3,dreimal:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,'fünfzehn':15,zwanzig:20,'dreißig':30,'fünfzig':50,hundert:100};
+const VSTOP=new Set(['ich','suche','brauche','zeig','zeige','mir','mal','bitte','für','fuer','mit','und','oder','der','die','das','den','dem','des','ein','eine','einen','einer','von','vom','zum','zur','im','in','am','an','auf']);
 function voiceQ(){return VQ&&Date.now()-VQT<120000?VQ:0}
 function voiceApply(txt){
   let t=String(txt||'').trim().replace(/[.,!?]+$/,'');if(!t)return;VQ=0;
   const dg=t.replace(/[\s-]/g,'');
   if(/^\d{5,}$/.test(dg))t=dg;
   else{const m=t.match(/^(\d{1,3}|[a-zäöüß]+)\s*(?:mal|x|stück|stk)?\s+(.+)$/i);
-    if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){VQ=n;VQT=Date.now();t=m[2]}}}
+    if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){VQ=n;VQT=Date.now();t=m[2]}}
+    const k=t.split(/\s+/).filter(w=>!VSTOP.has(w.toLowerCase()));if(k.length)t=k.join(' ')}
   const q=$('#q'),run=v=>{q.value=v;clearTimeout(qt);search();return RES.length};
   if(!$('#tkat').classList.contains('on'))$('#tkat').click();
   if(/^\d+$/.test(t))run(t);
   else{const cut=(w,e)=>{for(const x of e)if(w.length-x.length>=3&&w.toLowerCase().endsWith(x))return w.slice(0,-x.length);return w},um=v=>v.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U');
     const a=t.split(/\s+/).map(w=>cut(w,['en','er','es','e','n','s'])).join(' '),b=a.split(/\s+/).map(w=>cut(w,['e','n','s'])).join(' ');
     let best=t,bn=run(t);for(const c of [a,b,um(a),um(b)]){if(c===best||bn>=8)continue;const n=run(c);if(n>bn){best=c;bn=n}}
-    run(best)}
+    run(best);
+    /* zusammengesetzte Wörter: „Polizeiruf“ -> „Polizei“ */
+    if(!bn&&!/\s/.test(t)&&t.length>=7){let hit='';
+      for(let n=t.length-3;n>=4&&!hit;n--){const B=cut(t.slice(n),['en','er','es','e','n','s']);if(B.length<3)continue;for(const A of new Set([t.slice(0,n),t.slice(0,n).replace(/s$/i,'')]))if(A.length>=4&&run(A+' '+B)){hit=A+' '+B;break}}
+      if(!hit)for(let n=t.length-1;n>=5;n--)if(run(t.slice(0,n))){hit=t.slice(0,n);break}
+      if(hit){toast('„'+t+'“ nicht genau gefunden – ähnliche Treffer');return}run(t)}}
   if(VQ&&RES.length)toast('Menge '+VQ+' gemerkt – Artikel antippen')}
-function voiceStop(){const b=$('#qmic');b.classList.remove('on');$('#q').placeholder='Artikel, Nummer oder Lagerplatz';VR=null}
+function voiceUi(on){$('#qmic').classList.toggle('on',on);$('#q').placeholder=on?'Ich höre zu … (nochmal tippen = suchen)':'Artikel, Nummer oder Lagerplatz'}
+function voiceStop(){if(VR)VR.fin(false,true);voiceUi(false)}
 function voiceStart(){
-  if(VR){try{VR.stop()}catch(e){}return}
-  let r;try{r=new SRC()}catch(e){toast('Spracheingabe geht auf diesem Gerät nicht');return}
-  r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;let fin='',got=false;
-  r.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=s}got=true;$('#q').value=s;$('#qx').hidden=!s};
-  r.onerror=e=>{const c=e.error;if(c==='not-allowed'||c==='service-not-allowed')toast('Mikrofon ist nicht erlaubt – in den iPhone-Einstellungen freigeben');else if(c==='no-speech'||c==='aborted')toast('Nichts verstanden – nochmal tippen');else toast('Spracheingabe geht hier gerade nicht – nimm das Mikrofon auf der Tastatur')};
-  r.onend=()=>{const t=fin||$('#q').value;voiceStop();if(got&&t)voiceApply(t)};
-  try{$('#q').blur();$('#q').value='';r.start();VR=r;$('#qmic').classList.add('on');$('#q').placeholder='Ich höre zu …';setTimeout(()=>{if(VR===r)try{r.stop()}catch(e){}},9000)}catch(e){voiceStop();toast('Spracheingabe geht hier gerade nicht')}}
+  if(VR){VR.fin(true,true);return}
+  const go=()=>{
+    let r;try{r=new SRC()}catch(e){voiceUi(false);toast('Spracheingabe geht auf diesem Gerät nicht');return}
+    r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+    let txt='',done=false,tq=0,tn=0,th=0;const prev=$('#q').value;
+    const fin=(apply,quiet)=>{if(done)return;done=true;clearTimeout(tq);clearTimeout(tn);clearTimeout(th);if(VR&&VR.r===r)VR=null;voiceUi(false);
+      r.onresult=null;r.onerror=null;VOLD=r;r.onend=()=>{if(VOLD===r)VOLD=null};try{r.abort()}catch(e){}setTimeout(()=>{if(VOLD===r)VOLD=null},1500);
+      const t=txt.trim();if(apply&&t)voiceApply(t);else{if(!t){$('#q').value=prev;$('#qx').hidden=!prev}if(!t&&!quiet)toast('Nichts verstanden – nochmal tippen')}};
+    r.onresult=e=>{if(done)return;const parts=[];for(let i=0;i<e.results.length;i++){const p=e.results[i]&&e.results[i][0]&&e.results[i][0].transcript;if(p&&p.trim())parts.push(p.trim())}
+      const last=parts[parts.length-1]||'';txt=parts.length>1&&parts.slice(0,-1).every(p=>last.toLowerCase().includes(p.toLowerCase()))?last:parts.join(' ');
+      $('#q').value=txt;$('#qx').hidden=!txt;const f=e.results.length&&e.results[e.results.length-1].isFinal;clearTimeout(tq);tq=setTimeout(()=>fin(true),f?200:1300)};
+    r.onerror=e=>{if(done)return;const c=e.error;
+      if(c==='not-allowed'||c==='service-not-allowed'){fin(false,true);toast('Mikrofon oder Spracherkennung ist nicht erlaubt – in den iPhone-Einstellungen freigeben')}
+      else if(c==='aborted'){}else if(c==='no-speech')fin(false);else{const had=!!txt.trim();fin(had,true);if(!had)toast('Spracheingabe geht gerade nicht – nimm das Mikrofon auf der Tastatur')}};
+    r.onend=()=>fin(true);
+    try{$('#q').blur();$('#q').value='';$('#qx').hidden=true;r.start();VR={r,fin};voiceUi(true);tn=setTimeout(()=>{if(!txt.trim())fin(false)},6000);th=setTimeout(()=>fin(true),12000)}
+    catch(e){done=true;VR=null;voiceUi(false);toast('Spracheingabe geht gerade nicht – kurz warten und nochmal tippen')}};
+  /* vorige Aufnahme gibt das Mikrofon noch frei -> kurz warten, sonst hängt das iPhone */
+  if(VOLD){voiceUi(true);const old=VOLD;let s=false;const g=()=>{if(s)return;s=true;go()};const oe=old.onend;old.onend=()=>{try{if(oe)oe()}catch(e){}g()};setTimeout(g,700)}else go()}
 if(SRC){$('#qmic').hidden=false;$('#q').parentNode.classList.add('mic');$('#qmic').addEventListener('click',voiceStart)}
 
 $('#qx').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()});
@@ -1721,7 +1742,7 @@ const nmBlk=v=>['dennis'].includes(String(v||'').trim().toLowerCase()),nmBad=()=
 function nmForce(){$('#nmt').textContent='Bitte deinen richtigen Namen eintragen';$('#nm p').textContent=nmBad()?'Hier gehört dein eigener Name hin, nicht das Passwort. Bitte Vor- und Nachnamen eintragen, damit dich die Kollegen richtig finden.':'Dein bisheriger Name passt nicht oder ist doppelt. Bitte Vor- und Nachnamen eintragen, damit dich die Kollegen richtig finden.';$('#nmi').value='';$('#nm').hidden=false}
 function nmCheck(v){const l=v.toLowerCase();if(nmBlk(v)&&!LS.get(ADMKEY))return 'Das ist das Passwort – bitte deinen eigenen Namen eintragen';if(SY.ask&&l===(SY.askold||'').toLowerCase())return 'Bitte einen anderen Namen als bisher – am besten Vor- und Nachname';
   for(const u in USR)if(u!==SY.uid&&(USR[u]||'').trim().toLowerCase()===l)return 'Diesen Namen gibt es schon – bitte Vor- und Nachnamen eintragen';return ''}
-function nmDone(){if(SY.ask){SY.ask=0;SY.askold='';sySave();if(SK)syPut('/cmd/'+SY.uid,null).catch(()=>{})}if(typeof sySoon==='function')sySoon(0)}
+function nmDone(){if(SY.ask){SY.ask=0;SY.askold='';sySave();if(SK)syPut('/cmd/'+SY.uid,null).catch(()=>{})}if(typeof pushUi==='function')pushUi();if(typeof sySoon==='function')sySoon(0)}
 async function cmdCheck(){if((SY.ask||nmBad())&&$('#nm').hidden)nmForce();const c=CL&&CL.cmd&&CL.cmd[SY.uid];if(!c||!c.d||!c.sig)return;
   try{const d=JSON.parse(c.d);if(d.u!==SY.uid||d.id===SY.cmd)return;if(!await admVerify(c.d,c.sig))return;const o=await syDec(d.x);if(!o)return;SY.cmd=d.id;
     if(o.n){LIST.name=String(o.n).slice(0,40);saveList();SY.ask=0;sySave();$('#nm').hidden=true;renderList();toast('Dein Name ist jetzt „'+LIST.name+'“');syPut('/cmd/'+SY.uid,null).catch(()=>{});sySoon(0)}
@@ -1760,7 +1781,7 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
   if(b=t.closest('[data-ann]')){const u=b.dataset.ann,v=$('#admnn').value.trim();if(v.length<2){toast('Bitte einen Namen eintragen');return}$('#admnn').blur();
     if(u===SY.uid){LIST.name=v;saveList();renderList();sySoon(0)}else{await syPut('/u/'+u,await syEnc({n:v,t:Date.now()}));await cmdSend(u,{n:v})}admEd='';toast('Name geändert'+(u===SY.uid?'':' – kommt beim Kollegen beim nächsten Öffnen an'));admRender();return}
   if(b=t.closest('[data-aask]')){$('#admnn').blur();await cmdSend(b.dataset.aask,{ask:1});admEd='';toast('Wird beim nächsten Öffnen nach dem Namen gefragt');admRender();return}
-  if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);fetch(syUrlP('pr/'+u),{method:'DELETE'}).catch(()=>{});delete PR[u];toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
+  if(b=t.closest('[data-arm]')){const u=b.dataset.arm;if(b.dataset.c){await syPut('/u/'+u,null);await syPut('/a/st/'+u,null);syPut('/ps/'+u,null).catch(()=>{});fetch(syUrlP('pr/'+u),{method:'DELETE'}).catch(()=>{});delete PR[u];toast('Entfernt')}else{b.dataset.c=1;b.textContent='Weg?'}return}
   if(t.closest('#admsend')){const v=$('#admmsg').value.trim();if(!v){toast('Erst einen Text eintippen');return}const d=JSON.stringify({id:rid(8),t:await syEnc({t:v}),ts:Date.now()});await syPut('/msg',{d,sig:await admSign(d)});$('#admmsg').value='';$('#admmsg').blur();const pn=await pushSend(null,{t:'Hinweis',b:v,tag:'msg'});toast(pn?'Gesendet – '+pn+' Handy'+(pn>1?'s':'')+' benachrichtigt':'Gesendet');return}
   if(t.closest('#admunsend')){await syPut('/msg',null);toast('Zurückgezogen');return}
   if(b=t.closest('[data-agd]')){const g=(admRender.gaps||[])[+b.dataset.agd];if(g)for(const id of g.ids)await syPut('/a/g/'+id,null);return}
@@ -1777,20 +1798,33 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
   }catch(x){toast('Das hat nicht geklappt – Internet prüfen')}});
 
 /* Mitteilungen aufs Handy (Web Push über die eigene Zwischenstation) */
-const PUSHURL='https://katalog-push.unlegal.workers.dev/',VAPIDPUB='BOioDZNXxbcBMcvqFp7-avgMfjsd5B0kZKylKUF01lUvO18IfavpDerzQyKBZ3q6cnwsi8e3n_7yGbKtEHkRN0M';let PTOK='',pushDone=false;
+const PUSHURL='https://katalog-push.unlegal.workers.dev/',VAPIDPUB='BOioDZNXxbcBMcvqFp7-avgMfjsd5B0kZKylKUF01lUvO18IfavpDerzQyKBZ3q6cnwsi8e3n_7yGbKtEHkRN0M';let PTOK='',pushDone=false,SWPUSH=false;
 const pushOn=()=>!!PUSHURL&&!PUSHURL.startsWith('__'),pushOk=()=>pushOn()&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+/* erst anbieten, wenn der Hintergrund-Teil der App Mitteilungen anzeigen kann (sonst sperrt das iPhone die Anmeldung) */
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='push:1'&&!SWPUSH){SWPUSH=true;pushUi();pushSync()}});try{navigator.serviceWorker.startMessages()}catch(e){}
+  navigator.serviceWorker.ready.then(r=>{const ask=()=>{const w=navigator.serviceWorker.controller||r.active;if(w&&!SWPUSH)w.postMessage('push?')};ask();setTimeout(ask,3000);setTimeout(ask,15000);navigator.serviceWorker.addEventListener('controllerchange',ask)}).catch(()=>{})}
 async function pushTok(){if(PTOK)return PTOK;const raw=LS.get(KEYNAME);if(!raw)return '';const r=b64d(raw),a=te.encode('katalog-push|'),o=new Uint8Array(a.length+r.length);o.set(a);o.set(r,a.length);PTOK=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',o)));return PTOK}
-async function pushSync(force){if(!pushOk()||Notification.permission!=='granted'||!SK||(pushDone&&!force&&CL&&CL.ps&&CL.ps[SY.uid]))return false;
-  try{const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(VAPIDPUB)});
-    const j=s.toJSON();if(force||SY.ps!==j.endpoint||!(CL&&CL.ps&&CL.ps[SY.uid])){await syPut('/ps/'+SY.uid,await syEnc({e:j.endpoint,p:j.keys.p256dh,a:j.keys.auth,t:Date.now()}));SY.ps=j.endpoint;sySave()}pushDone=true;return true}catch(e){return false}}
-function pushUi(){const el=$('#pbar');if(el)el.hidden=!(pushOk()&&Notification.permission==='default'&&!SY.pno&&!!syMe())}
+async function pushSync(force){
+  if(!pushOk()||!SWPUSH||Notification.permission!=='granted'||!SK)return false;
+  const mine=!!(CL&&CL.ps&&CL.ps[SY.uid]);
+  if(!force&&mine&&pushDone)return true;
+  if(!force&&!mine&&SY.ps&&Date.now()-(SY.pst||0)<45000)return true;
+  try{const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+    /* eigener Eintrag ist verschwunden (Anmeldung abgelaufen) -> frische Anmeldung holen */
+    if(s&&CL&&!mine&&SY.ps&&s.endpoint===SY.ps){try{await s.unsubscribe()}catch(e){}s=null}
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(VAPIDPUB)});
+    const j=s.toJSON();
+    if(force||SY.ps!==j.endpoint||!mine){await syPut('/ps/'+SY.uid,await syEnc({e:j.endpoint,p:j.keys.p256dh,a:j.keys.auth,t:Date.now()}));SY.ps=j.endpoint;SY.pst=Date.now();sySave()}
+    pushDone=true;return true}catch(e){return false}}
+function pushUi(){const el=$('#pbar');if(el)el.hidden=!(SWPUSH&&pushOk()&&Notification.permission==='default'&&!SY.pno&&!!syMe())}
 async function pushAsk(){let p='default';try{p=await Notification.requestPermission()}catch(e){}
   if(p==='granted'){if(!SK)await syInit();const ok=await pushSync(true);toast(ok?'Mitteilungen sind eingeschaltet':'Erlaubt – die Anmeldung klappt gerade nicht, wird beim nächsten Öffnen nachgeholt')}
   else if(p==='denied')toast('Mitteilungen sind aus – einschaltbar in den iPhone-Einstellungen unter „Katalog“');pushUi()}
 $('#pyes').addEventListener('click',pushAsk);$('#pno').addEventListener('click',()=>{SY.pno=1;sySave();pushUi()});
+/* an andere schicken: höchstens 10 Handys pro Anfrage, damit die Zwischenstation im Gratis-Rahmen bleibt */
 async function pushSend(uids,n){if(!pushOn()||!CL||!CL.ps||!navigator.onLine)return 0;
   const subs=[],who=[];for(const u of [...new Set(uids||Object.keys(CL.ps))]){if(u===SY.uid||!CL.ps[u])continue;const o=await syDec(CL.ps[u]);if(o&&o.e){subs.push({e:o.e,p:o.p,a:o.a});who.push(u)}}
-  let sent=0;for(let i=0;i<subs.length;i+=40){try{const r=await fetch(PUSHURL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:await pushTok(),subs:subs.slice(i,i+40),n})}),j=await r.json();
+  let sent=0;for(let i=0;i<subs.length;i+=10){try{const r=await fetch(PUSHURL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:await pushTok(),subs:subs.slice(i,i+10),n})}),j=await r.json();
       (j.r||[]).forEach((st,x)=>{if(st>=200&&st<300)sent++;if(st===404||st===410)syPut('/ps/'+who[i+x],null).catch(()=>{})})}catch(e){}}
   return sent}
 
@@ -1868,7 +1902,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-4';let lastChk=0;
+const APPV='2026-12-18-5';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();

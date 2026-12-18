@@ -38,6 +38,7 @@ self.addEventListener('fetch', e => {
 });
 
 // Mitteilungen
+self.addEventListener('message', e => { if (e.data === 'push?' && e.source) e.source.postMessage('push:1'); });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() } catch (x) {}
   e.waitUntil(self.registration.showNotification(d.t || 'Katalog', { body: d.b || '', tag: d.tag || undefined, icon: 'icon-180.png' }));
