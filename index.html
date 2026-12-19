@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Katalog-App · index.html · Stand 18.12.2026 -->
+<!-- Katalog-App · index.html · Stand 19.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -91,6 +91,8 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
 #q{width:100%;height:46px;border:0;border-radius:13px;padding:0 46px 0 16px;font-size:17px;background:#fff;color:#151515;-webkit-appearance:none;appearance:none}
 #q::placeholder{color:#7a7a7a}
 #q::-webkit-search-cancel-button{display:none}
+#reslist .khint{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px 8px 14px;color:var(--mute);font-size:14px}
+#reslist .khint button{flex:none;border:0;border-radius:10px;padding:9px 12px;background:var(--red);color:#fff;font-weight:700;font-size:14px}
 .none .sug{display:block;margin:12px auto 0;border:0;border-radius:12px;padding:12px 16px;background:var(--red);color:#fff;font-weight:700;font-size:16px}
 .qmic{position:absolute;right:20px;top:calc(50% - 2px);transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:#f0f0f0;color:#333;padding:7px}
 .qmic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -105,6 +107,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
 .install button{border:0;background:transparent;font-size:22px;width:40px;height:40px;color:var(--mute)}
 .install .ib{width:auto;background:var(--red);color:#fff;border-radius:10px;padding:0 14px;font-size:15px;font-weight:700}
 .info{max-width:1680px;margin:0 auto;padding:12px 16px 2px;color:var(--mute);font-size:14px}
+.info.fx{color:var(--ink);font-weight:600}
 main{max-width:1680px;margin:0 auto;padding:0 10px calc(96px + env(safe-area-inset-bottom))}
 .pg{scroll-margin-top:var(--hh,150px)}
 .pg .card{scroll-margin-top:calc(var(--hh,150px) + 6px)}
@@ -614,8 +617,8 @@ async function openApp(){
   try{if(sessionStorage.getItem('katalog-upd-done')===APPV){sessionStorage.removeItem('katalog-upd-done');setTimeout(()=>toast('Katalog aktualisiert'),700)}}catch(e){}
 }
 
-let SINFO='',PMODE=false,PHMODE='foto',PURL=null,FDB=null;
-function info(){$('#info').textContent=$('#res').hidden?`${fmt(IT.length)} Artikel auf ${D.pages} Seiten`:(SINFO||`${fmt(RES.length)} Treffer`)}
+let SINFO='',SFXT='',PMODE=false,PHMODE='foto',PURL=null,FDB=null;
+function info(){$('#info').textContent=$('#res').hidden?`${fmt(IT.length)} Artikel auf ${D.pages} Seiten`:(SINFO||`${fmt(RES.length)} Treffer`);$('#info').classList.toggle('fx',!$('#res').hidden&&!!SINFO&&SINFO===SFXT)}
 function measure(){const h=$('#top').offsetHeight;document.documentElement.style.setProperty('--hh',(h+8)+'px')}
 addEventListener('resize',measure);
 
@@ -682,23 +685,30 @@ function search(){
   PMODE=false;$('#phead').hidden=true;$('#qbox').hidden=true;SINFO='';
   if(!toks.length){if(!$('#res').hidden){$('#res').hidden=true;$('#list').hidden=false;window.scrollTo(0,listY)}info();return}
   if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
-  const nh=numberHits(q);
+  const nh=numberHits(q);let sugq='',kh=null;
   if(nh){
     HL={r:nh.nums,n:[]};RES=nh.hits;
     SINFO=nh.exact?(RES.length===1?'Artikel gefunden':`${fmt(RES.length)} Artikel mit dieser Nummer`):(RES.length?`Nr. ${nh.nums[0]} nicht genau im Katalog – ähnliche Nummern:`:'');
   }else{
-    HL={r:q.toLowerCase().split(/\s+/).filter(w=>w.length>0),n:toks};
-    const out=[];
-    for(let i=0;i<IT.length;i++){const h=HAY[i];let ok=true;for(const t of toks)if(h.indexOf(t)<0){ok=false;break}if(ok)out.push(i)}
-    const t0=toks[0];
-    const sc=i=>{let s=0;const nr=IT[i][0];if(nr===t0)s-=100;else if(nr.startsWith(t0))s-=40;for(const t of toks){if(HAY[i].includes(' '+t))s-=3;if(HAY[i].includes(' '+t+' '))s-=4}return s};
+    const run=tt=>{const o=[];for(let i=0;i<IT.length;i++){const h=HAY[i];let ok=true;for(const t of tt)if(h.indexOf(t)<0){ok=false;break}if(ok)o.push(i)}return o};
+    let tk=toks,out=run(tk),fx=null;
+    if(out.length){try{const pt=vPlural(tk);if(pt){const o3=run(pt);if(o3.length>=out.length*1.5&&o3.length-out.length>=3){out=o3;tk=pt;fx={disp:pt.map(x=>vShow(x)).join(' '),kol:[],drop:''}}}}catch(e){}
+      try{kh=kHint(q)}catch(e){kh=null}}
+    else if(q.trim().length>=3&&typeof qFix==='function'){try{fx=qFix(q)}catch(e){fx=null}
+      if(fx&&fx.weak){if(fx.sok&&!fx.drop)sugq=fx.disp;fx=null}
+      if(fx){const o2=run(fx.toks.map(norm));if(o2.length){out=o2;tk=fx.toks.map(norm)}else fx=null}}
+    HL={r:fx?tk:q.toLowerCase().split(/\s+/).filter(w=>w.length>0),n:tk};
+    const t0=tk[0];
+    const sc=i=>{let s=0;const nr=IT[i][0];if(nr===t0)s-=100;else if(nr.startsWith(t0))s-=40;for(const t of tk){if(HAY[i].includes(' '+t))s-=3;if(HAY[i].includes(' '+t+' '))s-=4}return s};
     RES=out.map(i=>[sc(i),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
+    if(fx)SINFO=SFXT=(fx.kol.length?'Kölsch verstanden: '+fx.kol.join(', '):'Gesucht: „'+fx.disp+'“')+(fx.drop?' · ohne „'+fx.drop+'“':'')+' · '+fmt(RES.length)+' Treffer';
   }
   shown=0;$('#reslist').innerHTML='';window.scrollTo(0,0);
   if(!RES.length)gapSearch(q);
-  if(!RES.length){$('#reslist').innerHTML=nh?`<div class="none"><b>Keine Artikel-Nr. ${esc(nh.nums[0])} im Katalog</b>Nummer prüfen oder nur die ersten Ziffern eingeben.</div>`:`<div class="none"><b>Nichts gefunden für „${esc(q.trim())}“</b>Teile reichen, z. B. „herz“, „perücke“ oder die ersten Ziffern der Artikel-Nr.</div>`}
-  if(!RES.length&&!nh&&q.trim().length>=3&&typeof voicePrep==='function'){const q0=q;setTimeout(()=>{if($('#q').value!==q0||RES.length)return;let sp=null;try{sp=voicePrep(q0)}catch(e){}
-    if(sp&&!sp.num&&sp.score>=90&&norm(sp.q)!==norm(q0)){const bx=$('#reslist .none');if(bx&&!bx.querySelector('.sug')){const b=document.createElement('button');b.className='sug';b.textContent='Meintest du „'+sp.q+'“?';b.onclick=()=>{$('#q').value=sp.q;clearTimeout(qt);search()};bx.appendChild(b)}}},30)}
+  if(!RES.length){$('#reslist').innerHTML=nh?`<div class="none"><b>Keine Artikel-Nr. ${esc(nh.nums[0])} im Katalog</b>Nummer prüfen oder nur die ersten Ziffern eingeben.</div>`:`<div class="none"><b>Nichts gefunden für „${esc(q.trim())}“</b>Teile reichen, z. B. „herz“, „perücke“ oder die ersten Ziffern der Artikel-Nr.</div>`;
+    if(sugq){const b=document.createElement('button');b.className='sug';b.textContent='Meintest du „'+sugq+'“?';b.onclick=()=>{$('#q').value=sugq;clearTimeout(qt);search()};$('#reslist .none').appendChild(b)}}
+  if(kh&&RES.length){const d=document.createElement('div');d.className='khint';d.innerHTML='<span>Kölsch: '+esc(kh.from)+'</span>';const b=document.createElement('button');b.textContent=kh.q+' zeigen';
+    b.onclick=()=>{$('#q').value=kh.q;clearTimeout(qt);search()};d.appendChild(b);$('#reslist').appendChild(d)}
   more();info();
 }
 /* Artikelnummer im Text erkennen (z. B. vom Etikett per „Text scannen“) – auch bei einer falsch gelesenen Ziffer */
@@ -730,6 +740,22 @@ function koeln(s){s=s.replace(/ph/g,'f').replace(/[^a-z]/g,'');let o='';for(let 
   else if(c==='x')k=p&&'ckq'.includes(p)?'8':'48';else if(c==='l')k='5';else if(c==='m'||c==='n')k='6';else if(c==='r')k='7';else if(c==='s'||c==='z')k='8';o+=k}
   let r='';for(const ch of o)if(r[r.length-1]!==ch)r+=ch;return r?r[0]+r.slice(1).replace(/0/g,''):''}
 function vlev(a,b){if(a===b)return 0;let pr=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const cu=[i];for(let j=1;j<=b.length;j++)cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=cu}return pr[b.length]}
+/* Kölsch und Umgangssprache -> Wörter, wie sie im Katalog stehen (Schlüssel schon "normalisiert": ä->a, ö->o, ü->u, ß->ss) */
+const KOELSCH={pappnas:'nase',pappnase:'nase',pappnaas:'nase',pappnasen:'nase',hoot:'hut',hotche:'hut',hootche:'hut',
+ motz:'mutze',motze:'mutze',motzje:'mutze',motzche:'mutze',brell:'brille',brelle:'brille',pruck:'perucke',prock:'perucke',prucke:'perucke',
+ baat:'bart',baart:'bart',schnauz:'bart',schnauzer:'bart',schnauzbart:'bart',botz:'hose',botze:'hose',bux:'hose',buxe:'hose',hemp:'hemd',hemb:'hemd',
+ kleed:'kleid',kleedche:'kleid',stivvel:'stiefel',stivvele:'stiefel',stevvel:'stiefel',stevvele:'stiefel',schoh:'schuh',schohn:'schuh',
+ hatzje:'herz',hatzche:'herz',staan:'stern',staane:'stern',staanche:'stern',engelche:'engel',duvel:'teufel',duuvel:'teufel',
+ kroon:'krone',kruun:'krone',fedder:'feder',feddere:'feder',struss:'blume',strussje:'blume',strussjer:'blume',strussche:'blume',seerauber:'pirat',
+ panz:'kinder',panzche:'kinder',blage:'kinder',kinger:'kinder',kenger:'kinder',frauluck:'damen',fraue:'damen',wiever:'damen',kaal:'herren',kaals:'herren',kerls:'herren',
+ rud:'rot',ruut:'rot',wiess:'weiss',wiiss:'weiss',schwatz:'schwarz',schwaz:'schwarz',jron:'grun',jroon:'grun',gron:'grun',groon:'grun',blou:'blau',
+ jal:'gelb',jaal:'gelb',gaal:'gelb',geel:'gelb',jold:'gold',jolde:'gold',selver:'silber',sellver:'silber',brung:'braun',jrau:'grau',
+ jlitzer:'glitzer',jlitzerkram:'glitzer',jross:'gross',jrooss:'gross',kleen:'klein',
+ hatz:'herz',hatze:'herz',fastelovend:'karneval',fastelovends:'karneval',fasteleer:'karneval',plaat:'glatze',hoor:'haar',hoore:'haar',kopp:'kopf',
+ fleeg:'fliege',hungk:'hund',koh:'kuh',imm:'biene',kunning:'konig',kunnig:'konig',schandarm:'polizei',fuurwehr:'feuerwehr',knochemann:'skelett',
+ lappeclown:'clown',lappenclown:'clown',ballong:'ballon',luffballong:'ballon',luftballong:'ballon',bluus:'bluse',hansche:'handschuh',hanschke:'handschuh',
+ kauboy:'cowboy',kaubeu:'cowboy'};
+const kMap=n=>KOELSCH[n]||KOELSCH[n.replace(/(sche|che|chen|je)$/,'')]||null;
 function vocGet(){if(VOC&&VOC.n===IT.length)return VOC;const f=new Map(),o=new Map();
   for(let i=0;i<IT.length;i++){const raw=(IT[i][1]||'')+' '+(IT[i][2]||'');for(const w of raw.split(/[^A-Za-zÄÖÜäöüß]+/))if(w.length>=3){const k=norm(w);if(k&&!o.has(k))o.set(k,w)}
     for(const w of norm(raw).split(' '))if(w.length>=3&&!/\d/.test(w))f.set(w,(f.get(w)||0)+1)}
@@ -737,20 +763,26 @@ function vocGet(){if(VOC&&VOC.n===IT.length)return VOC;const f=new Map(),o=new M
 function vcnt(toks){const t=toks.map(norm).filter(Boolean);if(!t.length)return 0;let c=0;for(let i=0;i<IT.length;i++){const h=HAY[i];if(h&&t.every(x=>h.includes(x)))c++}return c}
 function vWS(f){const t=' '+f;let c=0;for(let i=0;i<IT.length;i++){const h=HAY[i];if(h&&h.includes(t))c++}return c}
 const vcap=s=>s?s[0].toUpperCase()+s.slice(1):s;
-function vShow(f,w){const V=vocGet();if(V.o.has(f))return V.o.get(f);if(w)for(let i=1;i<=w.length;i++)if(norm(w.slice(0,i))===f)return vcap(w.slice(0,i));return vcap(f)}
+function vShow(f,w){const V=vocGet();if(V.o.has(f))return V.o.get(f);if(V.o.has(f+'e'))return V.o.get(f+'e');if(w)for(let i=1;i<=w.length;i++)if(norm(w.slice(0,i))===f)return vcap(w.slice(0,i));return vcap(f)}
 /* ähnlich geschriebenes oder gleich klingendes Katalog-Wort (Kölner Phonetik) */
 function vFix(n,weak){const V=vocGet(),k=vst(vdd(n)),pc=koeln(n);let bw=null,b2=9;
   for(const v of V.L){const d=vlev(k,v.k),same=v.p===pc;
     const ok=weak?(same&&d<=1&&k.length>=4):(d<=1&&(k.length>=5||k.length>=4&&same)||k.length>=8&&d<=2&&same);
     if(!ok)continue;const sc=d-(same?.5:0)-Math.min(v.c,50)/1000;if(sc<b2){b2=sc;bw=v}}return bw}
 function vWord(w){const n=norm(w);if(!n)return null;if(/^\d+$/.test(n))return{t:n,d:n};
+  const kd=kMap(n),s0=vWS(n)>0;if(kd&&!s0)return{t:kd,d:kd.split(' ').map(x=>vShow(x)).join(' '),fix:1,k:1};
+  if(!kd&&!s0&&!vcnt([n])){const m=n.match(/^(.{3,}?)(sche|che|chen|je|jer|cher)$/);if(m){const V=vocGet();
+    for(const x of new Set([m[1],vdd(m[1]),m[1]+'e']))if(x.length>=4?vcnt([x])>0:(V.f.get(x)||0)>=10)return{t:x,d:vShow(x),fix:1,k:m[2]!=='chen'}}}
+  const r=vWord2(w,n);if(r&&kd&&!r.fix)r.alt=kd;return r}
+function vWord2(w,n){
   const V=vocGet(),vEnd=f=>{for(const v of V.f.keys())if(v.length-f.length>=4&&v.endsWith(f))return true;return false};
   /* sicher: am Wortanfang im Katalog, ganzes Wort als Ende eines zusammengesetzten Worts ("Bart" in Schnurrbart) oder selbst ein Katalog-Wort.
      Nur mitten im Wort ("Rücke" in Perücke) gilt als unsicher. */
   let sb='',sc=0,st=0,wb='',wc=0;
-  for(const f of new Set([n,vst(n),vdd(n),vst(vdd(n))]))if(f.length>=2){const c=vcnt([f]);if(!c)continue;const full=f===n||f===vdd(n);
+  const jg=n.length>=4&&n[0]==='j'?'g'+n.slice(1):'';
+  for(const f of new Set([n,vst(n),vdd(n),vst(vdd(n)),jg,jg&&vst(jg)].filter(Boolean)))if(f.length>=2){const c=vcnt([f]);if(!c)continue;const full=f===n||f===vdd(n);
     const ws=vWS(f)>0,strong=ws||(full&&vEnd(f))||(!full&&V.f.has(f));if(strong){if(f===n&&ws&&c>=8)return{t:n,d:vShow(n,w)};if((ws?1e6:0)+c>sc){sb=f;sc=(ws?1e6:0)+c;st=ws}}else if(c>wc){wb=f;wc=c}}
-  if(sb){const r={t:sb,d:vShow(sb,w),fix:sb!==n&&sb!==vst(n)};if(!st){const bw=vFix(n,true);if(bw&&bw.w!==sb)r.sug={t:bw.w,d:vShow(bw.w)}}return r}
+  if(sb){const r={t:sb,d:vShow(sb,w),fix:sb!==n&&sb!==vst(n),k:!!(jg&&sb.startsWith('g')&&n[0]==='j')};if(!st){const bw=vFix(n,true);if(bw&&bw.w!==sb)r.sug={t:bw.w,d:vShow(bw.w)}}return r}
   if(wb){const bw=vFix(n,true);if(bw)return{t:bw.w,d:vShow(bw.w),fix:1};return{t:wb,d:vShow(wb,w)}}
   const ok=a=>a.length>=4&&V.f.has(a);let pre='';
   /* zusammengesetzte Wörter: vorderer Teil ist ein Katalog-Wort ("Clownsnasen" -> Clown Nase, "Polizeiruf" -> Polizei) */
@@ -759,21 +791,57 @@ function vWord(w){const n=norm(w);if(!n)return null;if(/^\d+$/.test(n))return{t:
   const bw=vFix(n,false);if(bw)return{t:bw.w,d:vShow(bw.w),fix:1};
   if(pre)return{t:pre,d:vShow(pre),fix:1};
   return{t:n,d:w}}
+/* sichere Korrektur beim Tippen? (Kölsch, Mehrzahl/Doppelbuchstaben zu einem echten Katalog-Wort, 1 Tippfehler) */
+/* ein typischer Tippfehler: Buchstabe fehlt/zu viel, zwei vertauscht oder Nachbartaste (QWERTZ) */
+const KBP=(()=>{const m={};['qwertzuiop','asdfghjkl','yxcvbnm'].forEach((r,y)=>[...r].forEach((c,x)=>m[c]=[y,x+y*.4]));return m})();
+function vTypo1(a,b){if(a===b)return false;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;
+  if(la!==lb){const[L,S]=la>lb?[a,b]:[b,a];for(let i=0;i<L.length;i++)if(L.slice(0,i)+L.slice(i+1)===S)return true;return false}
+  const d=[];for(let i=0;i<la;i++)if(a[i]!==b[i])d.push(i);
+  if(d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]])return true;
+  if(d.length!==1)return false;if(VSUB.has(a[d[0]]+b[d[0]]))return true;const p=KBP[a[d[0]]],q=KBP[b[d[0]]];return!!(p&&q&&Math.abs(p[0]-q[0])<=1&&Math.abs(p[1]-q[1])<=1.1)}
+const VSUB=new Set(['iy','yi','ck','kc','fv','vf','sz','zs','dt','td','bp','pb','gk','kg']);
+function vNearest(n){if(n.length<4)return null;const V=vocGet();let b=null,bc=0;for(const[w,c]of V.f)if(c>bc&&Math.abs(w.length-n.length)<=1&&vTypo1(n,w)){b=w;bc=c}return b}
+/* Mehrzahl -> Einzahl, wenn es dann deutlich mehr Treffer gibt („Perücken“ -> Perücke) */
+function vPlural(tk){const V=vocGet();let ch=0;const t2=tk.map(t=>{if(t.length<4||/\d/.test(t))return t;const st=vst(t);if(st===t)return t;
+  const c=[st+'e',st].filter(x=>x!==t&&t.includes(x)).find(x=>x.length>=4?(V.f.has(x)||vWS(x)>0):(V.f.get(x)||0)>=10);if(c){ch=1;return c}return t});return ch?t2:null}
+const vNear=(n,t)=>vTypo1(n,t)||(n.length>=8&&vlev(n,t)<=2&&koeln(n)===koeln(t));
+function vSure(n,t){const V=vocGet(),ok=x=>x.length>=4?(V.f.has(x)||V.f.has(x+'e')||V.f.has(x+'n')):(V.f.get(x)||0)>=10;
+  if(t.includes(' '))return t.split(' ').every(x=>x.length>=4&&ok(x));
+  if(vst(n)===t||vdd(n)===t||vst(vdd(n))===t||n.startsWith(t))return ok(t);
+  return V.f.has(t)&&vNear(n,t)}
+function vTyped(w){const r=vWord(w);if(!r)return r;const n=norm(w);if((r.t===n&&(/^\d+$/.test(n)||vcnt([n])))||r.k||(r.t!==n&&vSure(n,r.t))){r.sure=1;return r}
+  const V=vocGet(),bw=vFix(n,false);if(bw&&V.f.has(bw.w)&&vNear(n,bw.w))return{t:bw.w,d:vShow(bw.w),fix:1,sure:1};
+  const nb=vNearest(n);if(nb)return{t:nb,d:vShow(nb),fix:1,sure:1};
+  r.sure=0;r.sok=!r.t.includes(' ')&&r.t.length>=4&&((V.f.has(r.t)&&vlev(n,r.t)<=2)||(n.startsWith(r.t)&&r.t.length>=5&&vWS(r.t)>0));return r}
+function vResolve(t,typed){const ws=String(t).trim().split(/\s+/).filter(w=>w&&!VSTOP.has(w.toLowerCase()));if(!ws.length)return null;
+  let fix=0,toks=[],disp=[],wk=[],sug=null;const kol=[],alts=[];
+  for(const w of ws){const r=typed?vTyped(w):vWord(w);if(!r)continue;if(r.fix)fix=1;if(r.k)kol.push(w+' → '+r.d);const a=r.t.split(' '),b=r.d.split(' ');
+    if(r.alt&&a.length===1)alts.push({i:toks.length,t:r.alt,w});if(r.sug&&!sug&&a.length===1)sug={i:disp.length,d:r.sug.d};const wv=typed&&!r.sure?(r.sok?1:2):0;
+    toks.push(...a);disp.push(...(b.length===a.length?b:a));wk.push(...a.map(()=>wv))}
+  if(!toks.length)return null;
+  if(toks.length>1&&!vcnt(toks))for(const al of alts){const t2=toks.slice();t2[al.i]=al.t;if(vcnt(t2)){toks=t2;disp[al.i]=vShow(al.t);wk[al.i]=0;kol.push(al.w+' → '+vShow(al.t));fix=1;break}}
+  let drop='';if(toks.length>1&&!vcnt(toks)){const ord=[...toks.keys()].sort((x,y)=>(wk[y]-wk[x])||(y-x));
+    for(const i of ord){const rest=toks.filter((_,j)=>j!==i);if(vcnt(rest)){drop=disp[i];toks=rest;disp=disp.filter((_,j)=>j!==i);wk=wk.filter((_,j)=>j!==i);break}}}
+  const weak=wk.some(x=>x)?1:0,sok=wk.every(x=>x!==2)?1:0;
+  let sugQ='';if(sug&&!drop){const d2=disp.slice();d2[sug.i]=sug.d;if(vcnt(d2.map(norm)))sugQ=d2.join(' ')}
+  return{toks,disp:disp.join(' '),fix,drop,kol,sugQ,sugD:sug&&sug.d,weak,sok}}
+function kHint(q){const ws=q.trim().split(/\s+/);let hit=0;const out=[],from=[];
+  for(const w of ws){const n=norm(w),k=n.length>=4&&kMap(n);if(k&&k!==n){hit=1;out.push(k);from.push(w+' = '+k.split(' ').map(x=>vShow(x)).join(' '))}else out.push(n)}
+  if(!hit||!vcnt(out))return null;return{q:out.map(x=>vShow(x)).join(' '),from:from.join(', ')}}
+/* getippte Suche ohne Treffer: Kölsch, Tippfehler, zu viele Wörter */
+function qFix(q){const r=vResolve(q,1);if(!r)return null;const same=r.toks.map(norm).join(' ')===norm(q);if(same&&!r.drop)return null;return vcnt(r.toks)?r:null}
 function voicePrep(raw){let t=String(raw||'').trim().replace(/[.,!?]+$/,'');if(!t)return null;let qn=0;const dg=t.replace(/[\s-]/g,'');
   if(/^\d{5,}$/.test(dg))return{num:1,q:dg,qn:0,raw:t,score:1000};
   const m=t.match(/^(\d{1,3}|[a-zäöüß]+)\s*(?:mal|x|stück|stk)?\s+(.+)$/i);if(m){const n=/^\d+$/.test(m[1])?+m[1]:VNUM[m[1].toLowerCase()];if(n){qn=n;t=m[2]}}
-  const kw=t.split(/\s+/).filter(w=>!VSTOP.has(w.toLowerCase()));if(kw.length)t=kw.join(' ');
-  let fix=0,toks=[],disp=[],sug=null;for(const w of t.split(/\s+/)){const r=vWord(w);if(!r)continue;if(r.fix)fix=1;const a=r.t.split(' '),b=r.d.split(' ');if(r.sug&&!sug&&a.length===1)sug={i:disp.length,d:r.sug.d};toks.push(...a);disp.push(...(b.length===a.length?b:a))}
-  let drop='';if(toks.length>1&&!vcnt(toks))for(let i=toks.length-1;i>=0;i--){const rest=toks.filter((_,j)=>j!==i);if(vcnt(rest)){drop=disp[i];toks=rest;disp=disp.filter((_,j)=>j!==i);break}}
-  const hits=vcnt(toks),ws=toks.every(x=>vWS(norm(x))>0);let sugQ='';if(sug&&!drop){const d2=disp.slice();d2[sug.i]=sug.d;if(vcnt(d2))sugQ=d2.join(' ')}
-  return{q:disp.join(' '),sugQ,sugD:sug&&sug.d,qn,raw:t,fix,drop,score:(hits?100:0)-(fix?10:0)-(drop?5:0)-(ws?0:2)+Math.min(Math.log2(1+hits),6)*.5}}
+  const r=vResolve(t);if(!r)return null;const hits=vcnt(r.toks),ws=r.toks.every(x=>vWS(norm(x))>0);
+  return{q:r.disp,qn,raw:t,fix:r.fix,drop:r.drop,kol:r.kol,sugQ:r.sugQ,sugD:r.sugD,score:(hits?100:0)-(r.fix?10:0)-(r.drop?5:0)-(ws?0:2)+Math.min(Math.log2(1+hits),6)*.5}}
 function voiceApply(txt,alts){
   {const el=$('#toast');if(el.classList.contains('u')){el.hidden=true;toast.u=null;clearTimeout(toast.t)}}
   let best=null;[txt,...(alts||[])].forEach((c,i)=>{const r=voicePrep(c);if(!r)return;r.score-=i*1.5;if(!best||r.score>best.score)best=r});
   if(!best)return;VQ=best.qn;VQT=Date.now();
   if(!$('#tkat').classList.contains('on'))$('#tkat').click();$('#q').value=best.q;clearTimeout(qt);search();
   if(best.num)return;const msg=[];
-  if(best.fix&&RES.length)msg.push('„'+best.raw+'“ verstanden – gesucht: „'+best.q+'“');if(best.drop&&RES.length)msg.push('ohne „'+best.drop+'“');if(VQ&&RES.length)msg.push('Menge '+VQ+' gemerkt – Artikel antippen');
+  if(best.fix&&RES.length)msg.push((best.kol&&best.kol.length?'Kölsch verstanden – ':'„'+best.raw+'“ verstanden – ')+'gesucht: „'+best.q+'“');if(best.drop&&RES.length)msg.push('ohne „'+best.drop+'“');if(VQ&&RES.length)msg.push('Menge '+VQ+' gemerkt – Artikel antippen');
   if(best.sugQ&&RES.length){const sq=best.sugQ;toastU((msg.length?msg.join(' · ')+' · ':'')+'Meintest du „'+best.sugD+'“?',()=>{$('#toast').hidden=true;$('#q').value=sq;clearTimeout(qt);search()},'Ja');return}
   if(msg.length)toast(msg.join(' · '))}
 /* Protokoll der letzten Spracheingabe (für den Admin unter „Technik“) */
@@ -2060,7 +2128,7 @@ async function photoSearch(file){
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-18-11';let lastChk=0;
+const APPV='2026-12-19-1';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
