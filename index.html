@@ -857,6 +857,9 @@ const KOELSCH={pappnas:'nase',pappnase:'nase',pappnaas:'nase',pappnasen:'nase',h
  kauboy:'cowboy',kaubeu:'cowboy',papnase:'nase',papnas:'nase',pappenase:'nase',pappenas:'nase'};
 const kMap=n=>KOELSCH[n]||KOELSCH[n.replace(/(sche|che|chen|je)$/,'')]||null;
 function kFuzzy(n){if(n.length<5)return null;for(const k in KOELSCH)if(Math.abs(k.length-n.length)<=1&&vTypo1(n,k))return KOELSCH[k];return null}
+/* beim Tippen: Anfang eines Kölsch-Worts („pappn“ -> Pappnase -> Nase), solange es so nichts im Katalog gibt */
+function kPrefix(n){if(n.length<4)return null;const c={};for(const k in KOELSCH)if(k.length>n.length&&k.startsWith(n))c[KOELSCH[k]]=(c[KOELSCH[k]]||0)+1;
+  const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(!e.length||(e[1]&&e[1][1]===e[0][1]))return null;return e[0][0]}
 function vocGet(){if(VOC&&VOC.n===IT.length)return VOC;const f=new Map(),o=new Map();
   for(let i=0;i<IT.length;i++){const raw=(IT[i][1]||'')+' '+(IT[i][2]||'');for(const w of raw.split(/[^A-Za-zÄÖÜäöüß]+/))if(w.length>=3){const k=norm(w);if(k&&!o.has(k))o.set(k,w)}
     for(const w of norm(raw).split(' '))if(w.length>=3&&!/\d/.test(w))f.set(w,(f.get(w)||0)+1)}
@@ -871,7 +874,8 @@ function vFix(n,weak){const V=vocGet(),k=vst(vdd(n)),pc=koeln(n);let bw=null,b2=
     const ok=weak?(same&&d<=1&&k.length>=4):(d<=1&&(k.length>=5||k.length>=4&&same)||k.length>=8&&d<=2&&same);
     if(!ok)continue;const sc=d-(same?.5:0)-Math.min(v.c,50)/1000;if(sc<b2){b2=sc;bw=v}}return bw}
 function vWord(w){const n=norm(w);if(!n)return null;if(/^\d+$/.test(n))return{t:n,d:n};
-  const s0=vWS(n)>0,kd=kMap(n)||(!s0&&!vcnt([n])?kFuzzy(n):null);if(kd&&!s0)return{t:kd,d:kd.split(' ').map(x=>vShow(x)).join(' '),fix:1,k:1};
+  const s0=vWS(n)>0,nh=!s0&&!vcnt([n]);let kd=kMap(n)||(nh?kFuzzy(n):null),kp=0;if(!kd&&nh){kd=kPrefix(n);kp=kd?1:0}
+  if(kd&&!s0)return{t:kd,d:kd.split(' ').map(x=>vShow(x)).join(' '),fix:1,k:1,kp};
   if(!kd&&!s0&&!vcnt([n])){const m=n.match(/^(.{3,}?)(sche|che|chen|je|jer|cher)$/);if(m){const V=vocGet();
     for(const x of new Set([m[1],vdd(m[1]),m[1]+'e']))if(x.length>=4?vcnt([x])>0:(V.f.get(x)||0)>=10)return{t:x,d:vShow(x),fix:1,k:m[2]!=='chen'}}}
   const r=vWord2(w,n);if(r&&kd&&!r.fix)r.alt=kd;return r}
@@ -920,7 +924,7 @@ function vTyped(w){const r=vWord(w);if(!r)return r;const n=norm(w);if((r.t===n&&
 function vResolve(t,typed){const w0=String(t).trim().split(/\s+/).filter(w=>w&&!VSTOP.has(w.toLowerCase())),ws=[];if(!w0.length)return null;
   const wd=new Map();for(let k=0;k<w0.length;k++){const a=w0[k],b=w0[k+1];if(b&&!kMap(norm(a))&&!kMap(norm(b))){const j=norm(a+b);if(KOELSCH[j]||kFuzzy(j)){ws.push(a+b);wd.set(a+b,a+' '+b);k++;continue}}ws.push(a)}
   let fix=0,toks=[],disp=[],wk=[],sug=null;const kol=[],alts=[];
-  for(const w of ws){const r=typed?vTyped(w):vWord(w);if(!r)continue;if(r.fix)fix=1;if(r.k)kol.push((wd.get(w)||w)+' → '+r.d);const a=r.t.split(' '),b=r.d.split(' ');
+  for(const w of ws){const r=typed?vTyped(w):vWord(w);if(!r)continue;if(r.fix)fix=1;if(r.k)kol.push((wd.get(w)||w)+(r.kp?'…':'')+' → '+r.d);const a=r.t.split(' '),b=r.d.split(' ');
     if(r.alt&&a.length===1)alts.push({i:toks.length,t:r.alt,w});if(r.sug&&!sug&&a.length===1)sug={i:disp.length,d:r.sug.d};const wv=typed&&!r.sure?(r.sok?1:2):0;
     toks.push(...a);disp.push(...(b.length===a.length?b:a));wk.push(...a.map(()=>wv))}
   if(!toks.length)return null;
@@ -2478,7 +2482,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-19-2';let lastChk=0;
+const APPV='2026-12-19-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
