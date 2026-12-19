@@ -143,7 +143,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 </style>
   <header class="top" id="top">
     <div class="strip">INTERN · NUR ZUR BESTELLUNG · Stand <span id="stand"></span></div>
-    <div class="bar"><h1>Katalog</h1></div>
+    <div class="bar"><h1>Katalog</h1><button id="hag" class="hbtn ag" aria-label="Anleitung öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/></svg>Anleitung</button></div>
     <div class="sbox">
       <input id="q" type="search" placeholder="Artikel, Nummer oder Lagerplatz" aria-label="Artikel suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="qx" class="qx" aria-label="Suche löschen" hidden>×</button>
@@ -247,11 +247,13 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     </div>
   </div>
 </div>
+<div id="ag" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="agt"><div class="sh" id="agsh"></div></div>
+<div id="agtip" class="agtip" hidden role="dialog" aria-label="Hinweis zur Anleitung"><b>Neu hier?</b>Hier oben findest du die Anleitung – alle Funktionen in kurzen Schritten.<div class="r"><button id="agtno">Später</button><button id="agtgo">Ansehen</button></div></div>
 <div id="toc" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="toctitle">
   <div class="sh">
     <div class="shh"><h2 id="toctitle">Inhalt</h2><button class="x" data-close>Schließen</button></div>
     <form id="jform" class="jump"><input id="jp" type="number" inputmode="numeric" min="1" placeholder="Seite" aria-label="Seitenzahl"><button>Zu Seite</button></form>
-    <ul class="toc"><li><button id="tocea" hidden><span>Eigene Artikel</span><em></em></button></li><li><button id="toceatr" hidden><span>Papierkorb · eigene Artikel</span><em></em></button></li></ul>
+    <ul class="toc"><li><button id="tocag"><span>Anleitung – so geht's</span><em>›</em></button></li><li><button id="tocea" hidden><span>Eigene Artikel</span><em></em></button></li><li><button id="toceatr" hidden><span>Papierkorb · eigene Artikel</span><em></em></button></li></ul>
     <ul id="toclist" class="toc"></ul>
     <p id="foot" class="foot"></p>
     <p id="offst" class="foot"></p>
@@ -343,6 +345,41 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .lkar.off .tx{opacity:.45}
 .lkar .qs{display:flex;align-items:center;gap:6px}.lkar .qs b{min-width:26px;text-align:center;font-size:16px}
 .lkar .qs button{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:19px;font-weight:700;color:var(--ink)}
+/* Anleitung */
+.hbtn.ag{display:flex;align-items:center;gap:7px;height:38px;padding:0 12px 0 10px;font-size:15px;flex:none}
+.hbtn.ag svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.agtip{position:fixed;z-index:45;width:256px;max-width:calc(100vw - 20px);background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:14px 14px 12px;font-size:15px;line-height:1.4;pointer-events:none}
+.agtip:before{content:"";position:absolute;right:var(--ar,40px);top:-8px;width:16px;height:16px;background:var(--card);transform:rotate(45deg)}
+.agtip b{display:block;font-size:16px;margin-bottom:3px}
+/* nur die Knöpfe fangen Tipps ab – alles andere geht durch zur App darunter */
+.agtip .r{display:flex;gap:8px;margin-top:10px}.agtip .r button{pointer-events:auto;flex:1;height:42px;border-radius:11px;font-weight:800;font-size:15px;border:0;background:var(--bg);color:var(--ink)}
+.agtip .r #agtgo{background:var(--red);color:#fff}
+.agin{font-size:15px;color:var(--mute);margin:0 2px 12px;line-height:1.4}
+.agprog{display:flex;align-items:center;gap:10px;margin:0 2px 14px;font-size:13px;color:var(--mute);font-weight:600}
+.agprog i{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.agprog i b{display:block;height:100%;background:var(--red);border-radius:9px}
+.agcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin-bottom:8px;color:var(--ink);font:inherit}
+.agic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--red);display:flex;align-items:center;justify-content:center}
+.agic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.agt{flex:1;min-width:0}.agt b{display:block;font-size:16px}.agt small{display:block;font-size:13px;color:var(--mute);margin-top:1px}
+.agchev{color:var(--mute);font-size:24px;line-height:1}
+.agok{font-size:12px;font-weight:800;color:var(--gt);background:rgba(10,125,38,.12);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.agback{border:0;background:var(--bg);border-radius:11px;height:40px;padding:0 12px 0 9px;font-weight:700;font-size:15px;color:var(--ink);flex:none}
+.agstep{display:flex;gap:12px;margin:2px 0 16px}
+.agn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.agstep .agst{display:block;font-size:16px;margin:3px 0 2px}.agstep p{margin:0;font-size:15px;line-height:1.45}
+.agsp{flex:1}.agh{margin:6px 2px 16px;font-size:24px;line-height:1.15}
+.agp{display:inline-block;border:1.5px solid var(--red);color:var(--rt);border-radius:999px;padding:0 7px;font-weight:700;font-size:13px;line-height:1.5;white-space:nowrap}
+.agdemo{display:block;background:var(--bg);border-radius:14px;padding:10px;margin:8px 0 2px}
+.agfield{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:11px;height:40px;padding:0 12px;font-size:16px}
+.agban{display:block;margin-top:8px;font-size:13px;font-weight:700;line-height:1.35}
+.agleg{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin-top:6px}.agleg b{margin:0;font-size:15px}
+.agdone{display:block;margin-top:6px;font-size:14px;font-weight:700;color:var(--gt)}
+.agtry{display:flex;align-items:center;justify-content:center;width:100%;background:var(--red);color:#fff;border:0;border-radius:14px;min-height:48px;font-weight:800;font-size:16px;margin-top:8px;padding:0 14px}
+.agtry.ol{background:var(--card);color:var(--rt);border:1.5px solid var(--red)}
+.agnav{display:flex;gap:10px;margin-top:18px}
+.agnav button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:46px;font-weight:700;font-size:15px;color:var(--ink);padding:0 10px}
+.agnav button.w{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.agqa{border-bottom:1px solid var(--line);padding:11px 2px}.agqa b{display:block;font-size:16px;margin-bottom:3px}.agqa p{margin:0;font-size:15px;line-height:1.45}
 .viewer{position:fixed;inset:0;z-index:60;background:#262626;display:flex;flex-direction:column;color:#fff}
 .vbar{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#151515}
 .vbar span{flex:1;text-align:center;font-weight:700;white-space:nowrap}
@@ -504,6 +541,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .admr.l [data-ajoin]{grid-column:2}
 .admr.l{grid-template-columns:minmax(0,1fr) auto auto auto 36px;row-gap:2px}
 .admr.l span{white-space:normal}
+.admr.l span i{font-style:normal;font-weight:700;color:var(--ink)}
 .admr button{height:32px;min-width:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--rt);font-weight:700;font-size:12px;padding:0 6px}
 .admta{display:block;width:100%;border-radius:12px;border:1.5px solid var(--line);padding:10px 12px;font-size:16px;background:var(--card);color:var(--ink);margin-bottom:10px;font-family:inherit}
 #admbox .lnote{margin-bottom:10px}
@@ -855,7 +893,7 @@ const KOELSCH={pappnas:'nase',pappnase:'nase',pappnaas:'nase',pappnasen:'nase',h
  fleeg:'fliege',hungk:'hund',koh:'kuh',imm:'biene',kunning:'konig',kunnig:'konig',schandarm:'polizei',fuurwehr:'feuerwehr',knochemann:'skelett',
  lappeclown:'clown',lappenclown:'clown',ballong:'ballon',luffballong:'ballon',luftballong:'ballon',bluus:'bluse',hansche:'handschuh',hanschke:'handschuh',
  kauboy:'cowboy',kaubeu:'cowboy',papnase:'nase',papnas:'nase',pappenase:'nase',pappenas:'nase'};
-const kMap=n=>KOELSCH[n]||KOELSCH[n.replace(/(sche|che|chen|je)$/,'')]||null;
+const kMap=n=>KOELSCH[n]||KOELSCH[n.replace(/(sche|che|chen|je)$/,'')]||(n.length>=3&&/[dt]$/.test(n)?KOELSCH[n.slice(0,-1)+(n.endsWith('d')?'t':'d')]:null)||null;
 function kFuzzy(n){if(n.length<5)return null;for(const k in KOELSCH)if(Math.abs(k.length-n.length)<=1&&vTypo1(n,k))return KOELSCH[k];return null}
 /* beim Tippen: Anfang eines Kölsch-Worts („pappn“ -> Pappnase -> Nase), solange es so nichts im Katalog gibt */
 function kPrefix(n){if(n.length<4)return null;const c={};for(const k in KOELSCH)if(k.length>n.length&&k.startsWith(n))c[KOELSCH[k]]=(c[KOELSCH[k]]||0)+1;
@@ -924,16 +962,18 @@ function vTyped(w){const r=vWord(w);if(!r)return r;const n=norm(w);if((r.t===n&&
 function vResolve(t,typed){const w0=String(t).trim().split(/\s+/).filter(w=>w&&!VSTOP.has(w.toLowerCase())),ws=[];if(!w0.length)return null;
   const wd=new Map();for(let k=0;k<w0.length;k++){const a=w0[k],b=w0[k+1];if(b&&!kMap(norm(a))&&!kMap(norm(b))){const j=norm(a+b);if(KOELSCH[j]||kFuzzy(j)){ws.push(a+b);wd.set(a+b,a+' '+b);k++;continue}}ws.push(a)}
   let fix=0,toks=[],disp=[],wk=[],sug=null;const kol=[],alts=[];
-  for(const w of ws){const r=typed?vTyped(w):vWord(w);if(!r)continue;if(r.fix)fix=1;if(r.k)kol.push((wd.get(w)||w)+(r.kp?'…':'')+' → '+r.d);const a=r.t.split(' '),b=r.d.split(' ');
+  for(const w of ws){const r=typed?vTyped(w):vWord(w);if(!r)continue;if(r.fix)fix=1;if(r.k)kol.push({i:toks.length,s:(wd.get(w)||w)+(r.kp?'…':'')+' → '+r.d});const a=r.t.split(' '),b=r.d.split(' ');
     if(r.alt&&a.length===1)alts.push({i:toks.length,t:r.alt,w});if(r.sug&&!sug&&a.length===1)sug={i:disp.length,d:r.sug.d};const wv=typed&&!r.sure?(r.sok?1:2):0;
     toks.push(...a);disp.push(...(b.length===a.length?b:a));wk.push(...a.map(()=>wv))}
   if(!toks.length)return null;
-  if(toks.length>1&&!vcnt(toks))for(const al of alts){const t2=toks.slice();t2[al.i]=al.t;if(vcnt(t2)){toks=t2;disp[al.i]=vShow(al.t);wk[al.i]=0;kol.push(al.w+' → '+vShow(al.t));fix=1;break}}
+  /* Ist schon ein Wort Kölsch, gilt bei doppeldeutigen Wörtern ("Hood" = Hoodie oder Hut) die Kölsch-Lesart, wenn sie deutlich mehr findet */
+  if(toks.length>1&&kol.length&&alts.length){const c0=vcnt(toks);for(const al of alts){const t2=toks.slice();t2[al.i]=al.t;const c2=vcnt(t2);if(c2>=3&&c2>c0){toks=t2;disp[al.i]=vShow(al.t);wk[al.i]=0;kol.push({i:al.i,s:al.w+' → '+vShow(al.t)});fix=1;break}}}
+  if(toks.length>1&&!vcnt(toks))for(const al of alts){const t2=toks.slice();t2[al.i]=al.t;if(vcnt(t2)){toks=t2;disp[al.i]=vShow(al.t);wk[al.i]=0;kol.push({i:al.i,s:al.w+' → '+vShow(al.t)});fix=1;break}}
   let drop='';if(toks.length>1&&!vcnt(toks)){const ord=[...toks.keys()].sort((x,y)=>(wk[y]-wk[x])||(y-x));
     for(const i of ord){const rest=toks.filter((_,j)=>j!==i);if(vcnt(rest)){drop=disp[i];toks=rest;disp=disp.filter((_,j)=>j!==i);wk=wk.filter((_,j)=>j!==i);break}}}
   const weak=wk.some(x=>x)?1:0,sok=wk.every(x=>x!==2)?1:0;
   let sugQ='';if(sug&&!drop){const d2=disp.slice();d2[sug.i]=sug.d;if(vcnt(d2.map(norm)))sugQ=d2.join(' ')}
-  return{toks,disp:disp.join(' '),fix,drop,kol,sugQ,sugD:sug&&sug.d,weak,sok}}
+  return{toks,disp:disp.join(' '),fix,drop,kol:kol.sort((x,y)=>x.i-y.i).map(x=>x.s),sugQ,sugD:sug&&sug.d,weak,sok}}
 function kHint(q){const ws=q.trim().split(/\s+/);let hit=0;const out=[],from=[];
   for(const w of ws){const n=norm(w),k=n.length>=4&&kMap(n);if(k&&k!==n){hit=1;out.push(k);from.push(w+' = '+k.split(' ').map(x=>vShow(x)).join(' '))}else out.push(n)}
   if(!hit||!vcnt(out))return null;return{q:out.map(x=>vShow(x)).join(' '),from:from.join(', ')}}
@@ -2037,8 +2077,14 @@ async function admRender(){
   h+=`<div class="admh">Hinweis an alle</div>${cur?`<p class="foot">Aktuell: „${esc(cur)}“</p>`:''}<textarea id="admmsg" class="admta" rows="3" maxlength="300" placeholder="z. B. Neuer Katalog ab Montag"></textarea><div class="acts"><button id="admsend">An alle senden</button><button id="admunsend"${cur?'':' disabled'}>Zurückziehen</button></div>`;
   h+=`<div class="admh">Fehlt im Katalog <span>${gaps.length}</span>${gaps.length?'<button id="admgclr" class="lrm">alle löschen</button>':''}</div>`+(gaps.length?'<div class="admt">'+gaps.slice(0,60).map((g,i)=>`<div class="admr g"><b>${esc(g.q)}</b><span>${g.t==='scan'?'Scan':'Suche'} · ${g.n}×</span><span>${esc([...g.who].join(', ')||'–')}</span><span>${tmS(g.ts)}</span><button data-agd="${i}" aria-label="Löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Gescannte Nummern, die nicht im Katalog stehen, und Suchen ohne Treffer erscheinen hier.</p>');
   admRender.gaps=gaps;
-  const sp=[];for(const bid in (CL.s||{})){const m=await syDec(CL.s[bid].m);if(!m)continue;let n=0,tr=0;for(const id in (CL.s[bid].i||{})){const r=await syDec(CL.s[bid].i[id]);if(r&&r.del)tr++;else if(r)n++}sp.push({bid,m,n,tr})}
-  h+=`<div class="admh">Gemeinsame Listen <span>${sp.length}</span></div>`+(sp.length?'<div class="admt">'+sp.map(x=>`<div class="admr l"><b>${esc(x.m.n||'Liste')}</b><span>von ${esc(USR[x.m.own]||names.get(x.m.own)||'?')} · ${x.m.all?'alle':(x.m.mem||[]).length+' Pers.'}</span><span>${x.n} Artikel</span><button data-ajoin="${x.bid}"${syMine(x.m)?' disabled':''}>${syMine(x.m)?'bei dir':'anzeigen'}</button><button data-adel="${x.bid}" aria-label="Liste löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
+  const sp=[];for(const bid in (CL.s||{})){const m=await syDec(CL.s[bid].m);if(!m)continue;let n=0,tr=0,last=0;const by=new Map();
+    for(const id in (CL.s[bid].i||{})){const r=await syDec(CL.s[bid].i[id]);if(!r)continue;if(r.ts>last)last=r.ts;if(r.del){tr++;continue}n++;if(r.by)by.set(r.by,(by.get(r.by)||0)+1)}
+    sp.push({bid,m,n,tr,by,last})}
+  sp.sort((a,b)=>b.last-a.last);const nmU=u=>USR[u]||names.get(u)||'?';
+  h+=`<div class="admh">Gemeinsame Listen <span>${sp.length}</span></div>`+(sp.length?'<p class="foot">Wer mit wem eine Liste führt und wer zuletzt daran gearbeitet hat.</p><div class="admt">'+sp.map(x=>{
+    const mit=x.m.all?'mit allen':((x.m.mem||[]).filter(u=>u&&u!==x.m.own).map(nmU).join(', ')||'noch mit niemandem');
+    const wer=[...x.by].sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} (${v})`).join(', ');
+    return `<div class="admr l"><b>${esc(x.m.n||'Liste')}</b><span>von <i>${esc(nmU(x.m.own))}</i> · ${esc(mit)}</span><span>${x.n} Artikel${wer?' · zuletzt bearbeitet von '+esc(wer):''}${x.last?' · '+tmS(x.last):''}</span><button data-ajoin="${x.bid}"${syMine(x.m)?' disabled':''}>${syMine(x.m)?'bei dir':'anzeigen'}</button><button data-adel="${x.bid}" aria-label="Liste löschen">✕</button></div>`}).join('')+'</div>':'<p class="foot">Keine.</p>');
   const ea=[];for(const id in (CL.e||{})){const r=await syDec(CL.e[id]);if(r&&!r.del&&r.a)ea.push(r.a)}
   h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
   h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · Mitteilungen an: ${Object.keys(CL.ps||{}).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
@@ -2348,6 +2394,140 @@ lkEl('tlooks').addEventListener('click',()=>{if(!D)return;lkOpen()});
 lkEl('lkcv').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeOv()});
 
 
+/* ===== Anleitung in der App: Übersicht mit 9 Themen, je Thema kurze Schritte und Knöpfe zum Ausprobieren ===== */
+const AGSEEN='katalog-ag-seen',AGTIP='katalog-ag-tip';
+const AGIC={
+ start:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>',
+ such:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ karte:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7 9.5h5M7 13h10M7 16h7"/>',
+ scan:'<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/>',
+ liste:'<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5h6v-1a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1z"/><path d="M8.5 13l2.5 2.5 4.5-5"/>',
+ team:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.5 0 4 1.6 4.5 4"/>',
+ looks:'<path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5v1.5L3.5 15.5a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L12 9"/>',
+ eigen:'<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 11.5v6M9 14.5h6"/>',
+ hilfe:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>'};
+const agSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${AGIC[k]}</svg>`;
+const agP=t=>`<span class="agp">${t}</span>`;
+function agStandalone(){try{return !!navigator.standalone||matchMedia('(display-mode: standalone)').matches}catch(e){return false}}
+/* Die Themen – gleiche Reihenfolge und Inhalte wie im Anleitungs-Heft */
+const AGCH=[
+ {k:'start',t:"Los geht's",d:'Einrichten, Passwort, die Leiste unten',s:()=>[
+   ['Als App auf dem iPhone',`In Safari auf <b>Teilen</b> tippen, dann „Zum Home-Bildschirm“. Danach startest du die App über das Symbol „Katalog“ – ohne Safari-Leisten.`+(agStandalone()?'<span class="agdone">✓ Bei dir schon erledigt</span>':'')],
+   ['Passwort nur einmal','Das Passwort fragt die App nur beim ersten Start. Dein Name steht an deinen Einträgen – so finden dich Kollegen zum Teilen.'],
+   ['Die Leiste unten','<span class="agleg"><b>Katalog</b><span>Artikel suchen und ansehen</span><b>Looks</b><span>Kostüm-Ideen nach Thema</span><b>Inhalt</b><span>Kapitel, Seiten, eigene Artikel</span><b>Scannen</b><span>Etikett oder Produkt erkennen</span><b>Liste</b><span>Deine Bestell-Liste</span><b>PDF</b><span>Original-Katalog zum Blättern</span></span>']]},
+ {k:'such',t:'Suchen',d:'Tippen, Sprechen, sogar Kölsch',s:()=>[
+   ['Einfach lostippen','Teile reichen, die Reihenfolge ist egal: „Perücke blond“ findet alle blonden Perücken. Auch die Artikelnummer (schon der Anfang) oder der Lagerplatz, z. B. „A01a“, gehen.'],
+   ['Tippfehler, Mehrzahl, Kürzel','„Perüke“ oder „Perücken“ – die App sucht trotzdem richtig. Kürzel musst du nicht kennen: „Damen“ findet auch „Da.“, „schwarz“ auch „sw“.'],
+   ['Kölsch geht auch','Und Kölsch versteht die App auch:<span class="agdemo"><span class="agfield">Hoot rud</span><span class="agban">Kölsch verstanden: Hoot → Hut, rud → rot</span></span>'],
+   ['Sprechen statt tippen','Im Suchfeld rechts auf das Tastatur-Symbol, dann unten auf der Tastatur das Mikrofon. Die Menge gleich mitsagen: Bei „10 Augenklappen“ wird die 10 beim Antippen eingetragen.']],
+   go:()=>[['„Hoot rud“ jetzt suchen',()=>agSearch('Hoot rud')]].concat($('#qmic')&&!$('#qmic').hidden?[['Sprechen ausprobieren',agDict,1]]:[])},
+ {k:'karte',t:'Artikel ansehen',d:'Karte, Details, Originalseite',s:()=>[
+   ['Die Karte','Oben Nummer, Farbe und Preis, darunter Bezeichnung, Größe und VE/UVE. Unten LM-K, LM-LSZ, Köln und LSZ – wie im Katalog. Gelb markiert ist, was zu deiner Suche passt.'],
+   ['Antippen = alle Details','Großes Foto (mit der Lupe noch größer), alle Angaben und der Kasten für die Bestell-Liste.'],
+   ['Originalseite und Nr. kopieren',`${agP('Originalseite')} zeigt die Katalogseite, auf der der Artikel steht – er ist dort umrandet. ${agP('Nr. kopieren')} legt die Nummer in die Zwischenablage.`]],
+   go:()=>agSample()>=0?[['Beispiel-Artikel öffnen',agShowSample]]:[]},
+ {k:'scan',t:'Scannen',d:'Etikett und Produkt-Foto',s:()=>[
+   ['Etikett scannen','Unten auf <b>Scannen</b>, dann „Etikett scannen“. Kamera aufs Etikett, die Nummer in den Rahmen – wird er grün, ist sie erkannt.'],
+   ['Gleich auf die Liste','Größe und Menge wählen, dann „Auf Liste + nächstes Etikett“ – die Kamera geht direkt wieder an. „Nur auf die Liste“ geht ohne Kamera weiter.'],
+   ['Produkt fotografieren','Kein Etikett da? „Produkt fotografieren“ zeigt die 30 ähnlichsten Artikel – den richtigen antippen. Am besten füllt das Produkt das ganze Bild.'],
+   ['Tipps','Nummer groß und scharf ins Bild, ohne Blitz-Spiegelung. Klappt es live nicht: „Lieber mit Foto“. Falsche Nummer? „Nächstes Etikett“.']],
+   go:()=>[['Scannen öffnen',()=>agTab('#tscan')]]},
+ {k:'liste',t:'Bestell-Liste',d:'Fehlt, Überlegen, Holen',s:()=>[
+   ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
+   ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
+   ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
+   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text, ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
+   go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
+ {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
+   ['Liste teilen',`In der Liste auf ${agP('Gemeinsam nutzen')}, Liste wählen und mit wem: Nur ich, Alle oder Ausgewählte. Änderungen sind bei allen sofort da – mit Name und Uhrzeit.`],
+   ['Übernehme ich',`Eintrag antippen, dann ${agP('Übernehme ich')}. Bei allen steht dann „übernimmt …“ – so macht keiner etwas doppelt.`],
+   ['Dringend',`${agP('Dringend')} markiert den Eintrag rot – und die anderen bekommen eine Mitteilung aufs Handy.`],
+   ['Mitteilungen einschalten','Beim Hinweis oben auf „Einschalten“ tippen und „Erlauben“. Geht nur, wenn die App vom Home-Bildschirm aus startet.'],
+   ['Papierkorb','Was aus einer gemeinsamen Liste entfernt wird, liegt unten im Papierkorb – mit „Zurückholen“.']],
+   go:()=>[['Gemeinsam nutzen öffnen',agShare]]},
+ {k:'looks',t:'Looks',d:'Kostüm-Ideen und Gruppen',s:()=>[
+   ['Thema wählen','Damen, Herren oder Kinder, dann ein Thema – über 40, von Klassiker bis Grusel. Keine Idee? „Überrasch mich“.'],
+   ['Look anpassen','Kostüm, Kopf, Haare, Gesicht, Extras und Beine: mit den Pfeilen ‹&nbsp;› tauschen, mit × weglassen, oben die Größe wählen.'],
+   ['Gruppe planen','Für mehrere Leute: je Kostüm eintragen, wer welche Größe braucht. Zubehör und Gesamtpreis rechnet die App aus.'],
+   ['Kunde zeigen und auf die Liste','„Kunde zeigen“ öffnet eine große Ansicht mit Fotos und Preisen. „Alles auf Liste“ übernimmt alle Teile mit Mengen.']],
+   go:()=>[['Looks öffnen',()=>agTab('#tlooks')]]},
+ {k:'eigen',t:'Eigene Artikel & PDF',d:'Anlegen, Inhalt, offline',s:()=>[
+   ['Eigene Artikel','Für Ware, die nicht im Katalog steht: Foto, Bezeichnung und nach Bedarf Nummer, Größe, Preis, Lagerplatz – dazu, wer ihn sehen darf. Die Suche findet ihn dann wie jeden anderen Artikel.'],
+   ['Inhalt','Alle Kapitel mit Seitenzahlen – antippen, schon bist du da. Oder oben eine Seite eingeben.'],
+   ['Original-PDF','Der ganze Katalog als PDF, genau wie gedruckt. Einmal laden – danach geht es auch ohne Internet.'],
+   ['Ohne Internet','Katalog, Suche und Liste gehen auch offline – und alle Fotos, die schon einmal geladen waren.']],
+   go:()=>(typeof eaEdit==='function'?[['Eigenen Artikel anlegen',agNewEa]]:[]).concat([['Inhalt öffnen',()=>agTab('#ttoc'),1],['Original-PDF',()=>agTab('#tpdf'),1]])},
+ {k:'hilfe',t:'Tipps & Hilfe',d:'Häufige Fragen kurz erklärt',qa:[
+   ['Artikel nicht gefunden?','Weniger Wörter probieren, z. B. nur „Perücke“. Oder Nummer bzw. Lagerplatz eingeben – sonst im Inhalt das Kapitel öffnen.'],
+   ['Kein Mikrofon auf der Tastatur?','iPhone-Einstellungen › Allgemein › Tastatur › „Diktierfunktion“ einschalten.'],
+   ['Kamera geht nicht an?','Beim ersten Mal „Erlauben“ tippen. Kommt keine Frage: iPhone-Einstellungen › Safari › Kamera auf „Fragen“ stellen.'],
+   ['Mitteilung kommt nicht?','App vom Home-Bildschirm starten, beim Hinweis oben „Einschalten“ tippen und erlauben. Sonst: iPhone-Einstellungen › Mitteilungen › Katalog.'],
+   ['Etwas aus Versehen gelöscht?','Gleich unten auf „Rückgängig“ tippen. In gemeinsamen Listen liegt es außerdem im Papierkorb.'],
+   ['Jedes Mal das Passwort?','Nein – nur beim ersten Start. Legst du die App neu auf den Home-Bildschirm, fragt sie noch einmal.'],
+   ['Liste an jemanden ohne App?','In der Liste „Teilen“ (als Text) oder „Drucken / PDF“ tippen.'],
+   ['Ist die App aktuell?','Updates kommen von selbst. Fehlt etwas: App ganz schließen (nach oben wischen) und neu öffnen.']]}];
+let AGCUR=-1,AGGO=[];
+function agSeen(){try{const a=JSON.parse(LS.get(AGSEEN)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function agMark(k){const a=agSeen();if(!a.includes(k)){a.push(k);LS.set(AGSEEN,JSON.stringify(a))}}
+function agRender(){
+  const sh=$('#agsh');if(!sh)return;AGGO=[];
+  if(AGCUR<0){
+    const seen=agSeen(),n=AGCH.filter(c=>seen.includes(c.k)).length;
+    sh.innerHTML=`<div class="shh"><h2 id="agt">Anleitung</h2><button class="x" data-close>Schließen</button></div>
+<p class="agin">Alles Wichtige in kurzen Schritten – mit Knöpfen zum direkt Ausprobieren.</p>
+<div class="agprog"><i><b style="width:${Math.round(n/AGCH.length*100)}%"></b></i>${n} von ${AGCH.length} angesehen</div>`+
+    AGCH.map((c,i)=>`<button class="agcard" data-agk="${i}"><span class="agic">${agSvg(c.k)}</span><span class="agt"><b>${c.t}</b><small>${c.d}</small></span>${seen.includes(c.k)?'<span class="agok">✓ angesehen</span>':''}<span class="agchev" aria-hidden="true">›</span></button>`).join('');
+  }else{
+    const c=AGCH[AGCUR],pr=AGCH[AGCUR-1],nx=AGCH[AGCUR+1];
+    let h=`<div class="shh"><button class="agback" data-agb>‹ Übersicht</button><span class="agsp"></span><button class="x" data-close>Schließen</button></div><h2 id="agt" class="agh">${c.t}</h2>`;
+    if(c.qa)h+=c.qa.map(([q,a])=>`<div class="agqa"><b>${q}</b><p>${a}</p></div>`).join('');
+    else h+=c.s().map(([t,x],i)=>`<div class="agstep"><span class="agn">${i+1}</span><div><b class="agst">${t}</b><p>${x}</p></div></div>`).join('');
+    AGGO=c.go?c.go():[];
+    h+=AGGO.map(([t,,ol],i)=>`<button class="agtry${ol?' ol':''}" data-ago="${i}">${t}</button>`).join('');
+    h+=`<div class="agnav">${pr?`<button data-agn="${AGCUR-1}">‹ ${pr.t}</button>`:'<button data-agb>‹ Übersicht</button>'}${nx?`<button class="w" data-agn="${AGCUR+1}">Weiter: ${nx.t} ›</button>`:'<button class="w" data-agb>Zur Übersicht</button>'}</div>`;
+    sh.innerHTML=h;agMark(c.k);
+  }
+  sh.scrollTop=0;
+}
+function agOpen(i){agTipHide(true);AGCUR=typeof i==='number'?i:-1;agRender();const ov=$('#ag');if(ov.hidden)openOv(ov)}
+/* Ausprobieren: Anleitung schließen, dann die Stelle in der App öffnen */
+function agClose(){const ov=$('#ag');if(ov&&!ov.hidden&&OPEN.length&&OPEN[OPEN.length-1][0]===ov)closeOv()}
+function agKat(){if(typeof lkHide==='function')lkHide()}
+function agSearch(q){agClose();agKat();PMODE=false;$('#q').value=q;$('#qx').hidden=false;clearTimeout(qt);search();window.scrollTo(0,0)}
+function agDict(){agClose();agKat();window.scrollTo(0,0);const b=$('#qmic');if(b&&!b.hidden)b.click();else $('#q').focus()}
+function agSample(){for(const nr of ['999947909','999992859','990998659']){const i=IT.findIndex(t=>String(t[0])===nr);if(i>=0)return i}return IT.length?0:-1}
+function agShowSample(){const i=agSample();if(i<0)return;agClose();setTimeout(()=>openDetail(i),80)}
+function agTab(id){agClose();setTimeout(()=>{const b=$(id);if(b)b.click()},80)}
+function agShare(){agClose();setTimeout(()=>{$('#tlist').click();setTimeout(()=>{const b=$('#lshr');if(b)b.click()},60)},80)}
+function agNewEa(){agClose();setTimeout(()=>eaEdit(null),80)}
+$('#ag').addEventListener('click',e=>{
+  const k=e.target.closest('[data-agk]');if(k){agOpen(+k.dataset.agk);return}
+  const n=e.target.closest('[data-agn]');if(n){AGCUR=+n.dataset.agn;agRender();return}
+  if(e.target.closest('[data-agb]')){AGCUR=-1;agRender();return}
+  const g=e.target.closest('[data-ago]');if(g){const a=AGGO[+g.dataset.ago];if(a)a[1]();return}
+});
+$('#hag').addEventListener('click',()=>agOpen());
+$('#tocag').addEventListener('click',()=>{closeOv();setTimeout(()=>agOpen(),80)});
+/* Einmaliger Hinweis auf den Knopf – erst wenn nichts anderes offen ist, danach nie wieder */
+let agTipT=0,agTipN=0;
+function agTipHide(done){const t=$('#agtip');if(t&&!t.hidden){t.hidden=true;if(done)LS.set(AGTIP,'1')}}
+function agTipPlace(){const t=$('#agtip'),b=$('#hag');if(!t||t.hidden||!b)return;const r=b.getBoundingClientRect();
+  t.style.top=Math.round(r.bottom+10)+'px';t.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';t.style.setProperty('--ar',Math.max(14,Math.round(r.width/2-8))+'px')}
+function agTipTry(){
+  if(LS.get(AGTIP)||agTipN++>10)return;
+  const busy=!$('#app')||$('#app').hidden||!$('#nm').hidden||OPEN.length||($('#pbar')&&!$('#pbar').hidden)||($('#install')&&!$('#install').hidden)||document.activeElement===$('#q')||$('#q').value.trim()||($('#qmic')&&$('#qmic').classList.contains('on'))||($('#looks')&&!$('#looks').hidden)||window.scrollY>40;
+  if(busy){agTipT=setTimeout(agTipTry,2000);return}
+  const t=$('#agtip');t.hidden=false;LS.set(AGTIP,'1');agTipPlace();setTimeout(()=>agTipHide(true),20000);
+}
+$('#agtno').addEventListener('click',()=>agTipHide(true));
+$('#agtgo').addEventListener('click',()=>{agTipHide(true);agOpen()});
+addEventListener('resize',agTipPlace);
+/* Der Hinweis stört nie: jeder Tipp daneben, Tippen ins Suchfeld oder Blättern blendet ihn für immer aus */
+document.addEventListener('pointerdown',e=>{const t=$('#agtip');if(t&&!t.hidden&&!e.target.closest('#agtip'))agTipHide(true)},true);
+$('#q').addEventListener('focus',()=>agTipHide(true));$('#q').addEventListener('input',()=>agTipHide(true));
+addEventListener('scroll',()=>{if(window.scrollY>80)agTipHide(true)},{passive:true});
+setTimeout(agTipTry,2500);
+
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>liveStart());
 $('#sclabelf').addEventListener('click',()=>$('#lfile').click());
@@ -2482,7 +2662,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-19-3';let lastChk=0;
+const APPV='2026-12-19-4';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
