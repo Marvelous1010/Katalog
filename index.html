@@ -155,7 +155,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div id="install" class="install" hidden><div><p id="insttxt"></p><button id="instgo" class="ib" hidden>Installieren</button><button id="instx" aria-label="Hinweis schließen">×</button></div></div>
   <div id="info" class="info"></div>
   <main id="list"></main>
-  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="qbox" class="lbx qbox" hidden><h4 id="qbt"></h4><div class="oseg" role="group" aria-label="Standort"><button data-o="0"></button><button data-o="1"></button></div><div id="qsz" class="qsz" hidden></div><div id="qseg" class="seg"><button data-t="fehlt" class="on">Fehlt</button><button data-t="ueberlegen">Überlegen</button><button data-t="holen">Holen aus …</button></div><div id="qvon" class="vseg" hidden></div><div class="qty"><button id="qqm" aria-label="Weniger">−</button><input id="qqv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qqp" aria-label="Mehr">+</button><span id="qqh"></span></div><button id="qnext" class="qgo">Auf Liste + nächstes Etikett</button><button id="qonly" class="qgo2">Nur auf die Liste</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
+  <main id="res" hidden><div id="phead" class="phead" hidden><img id="phimg" alt=""><div><b id="phtitle"></b><span id="phsub"></span></div><button id="phnew">Neues Foto</button></div><div id="qbox" class="lbx qbox" hidden><div id="qean" class="qean" hidden></div><h4 id="qbt"></h4><div class="oseg" role="group" aria-label="Standort"><button data-o="0"></button><button data-o="1"></button></div><div id="qsz" class="qsz" hidden></div><div id="qseg" class="seg"><button data-t="fehlt" class="on">Fehlt</button><button data-t="ueberlegen">Überlegen</button><button data-t="holen">Holen aus …</button></div><div id="qvon" class="vseg" hidden></div><div class="qty"><button id="qqm" aria-label="Weniger">−</button><input id="qqv" type="number" inputmode="numeric" min="1" value="1" aria-label="Menge"><button id="qqp" aria-label="Mehr">+</button><span id="qqh"></span></div><button id="qnext" class="qgo">Auf Liste + nächstes Etikett</button><button id="qonly" class="qgo2">Nur auf die Liste</button></div><div id="reslist"></div><div id="more" class="more"></div></main>
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:2px 8px env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(0,0,0,.07)}
 .tabs button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;font-size:12px;font-weight:650;color:var(--mute);min-height:54px}
@@ -613,17 +613,26 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .lbot p{color:#fff;font-size:19px;font-weight:700;margin:0 0 14px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .lbot button.hi{background:#e2001a;color:#fff}
 .phead button{flex:none;height:42px;border-radius:11px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 12px}
+.sbig .nb{display:inline-block;font-style:normal;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:3px;letter-spacing:.3px}
+.lthint{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 124px);z-index:60;background:#1d4ed8;color:#fff;border-radius:14px;padding:12px 40px 12px 14px;font-size:15px;line-height:1.38;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.lthint:before{content:"";position:absolute;top:-9px;left:46px;border:9px solid transparent;border-top:0;border-bottom-color:#1d4ed8}
+.lthint b{display:block}.lthint span{display:block;font-size:13.5px;opacity:.92;margin-top:4px}
+.lthint button{position:absolute;right:6px;top:6px;width:30px;height:30px;border:0;border-radius:15px;background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:1}
+.qean{background:#eaf3ff;border:1px solid #9cc3f5;color:#0b3a75;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.38}
+.qean b{display:block;font-size:15px}
+:root[data-theme=dark] .qean{background:#0f2440;border-color:#2c5a96;color:#cfe3ff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .qean{background:#0f2440;border-color:#2c5a96;color:#cfe3ff}}
 </style>
 <div id="scan" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="scantitle">
   <div class="sh">
     <div class="shh"><h2 id="scantitle">Scannen</h2><button class="x" data-close>Schließen</button></div>
-    <button id="sclabel" class="sbig"><b>Etikett scannen</b><span>Kamera aufs Etikett halten – die App erkennt die Artikelnummer sofort</span></button>
+    <button id="sciph" class="sbig"><b>Etikett mit iPhone lesen<i class="nb" id="sciphn">NEU</i></b><span>Apples Texterkennung – liest auch kleine, schräge oder schlecht beleuchtete Nummern</span></button>
+    <button id="sclabel" class="sbig"><b>Etikett scannen (schnell)</b><span>Kamera aufs Etikett halten – die App liest Nummer und Strichcode</span></button>
     <button id="sclabelf" class="slink">Etikett lieber mit Foto scannen</button>
     <button id="scphoto" class="sbig"><b>Produkt fotografieren</b><span>Zeigt die 30 ähnlichsten Artikel aus dem Katalog</span></button>
     <button class="sbig" data-eanew><b>Eigenen Artikel anlegen</b><span>Für Ware, die nicht im Katalog steht</span></button>
     <input id="pfile" type="file" accept="image/*" capture="environment" hidden>
     <input id="lfile" type="file" accept="image/*" capture="environment" hidden>
-    <p class="foot">Tipp fürs Etikett: Nummer groß und scharf ins Bild, möglichst gerade, ohne Blitz-Spiegelung.</p>
+    <p class="foot">Tipp: Schwieriges Etikett (klein, schräg, spiegelt)? „Etikett mit iPhone lesen“. Einmal gescannte Strichcodes merkt sich die App für alle.</p>
   </div>
 </div>
 <div id="live" class="ov live" hidden role="dialog" aria-modal="true" aria-label="Etikett scannen">
@@ -632,6 +641,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   <div class="ltop"><button id="lclose" data-close>Schließen</button><button id="ltorch" hidden>Licht an</button></div>
   <div class="lbot"><p id="lstat">Kamera startet …</p><button id="lphoto">Lieber mit Foto</button></div>
 </div>
+<div id="lthint" class="lthint" hidden role="status"><button id="lthx" aria-label="Hinweis schließen">×</button><b>Tipp jetzt nochmal ins Suchfeld und dann auf „Text scannen“.</b><span>Kamera aufs Etikett, bis die Art.-Nr. gelb umrahmt ist – dann „Einsetzen“.</span></div>
 <div id="msg" class="nm msgb" hidden role="dialog" aria-modal="true"><div><h2>Hinweis</h2><p id="msgt"></p><button id="msgok">Verstanden</button></div></div>
 <div id="adm" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="admt">
   <div class="sh">
@@ -865,8 +875,10 @@ function search(){
 }
 /* Artikelnummer im Text erkennen (z. B. vom Etikett per „Text scannen“) – auch bei einer falsch gelesenen Ziffer */
 function numberHits(q){
-  const s=q.replace(/(\d)[ \t\r\n.\-\/]+(?=\d)/g,'$1'),seqs=s.match(/\d{9,}/g);if(!seqs)return null;
+  {const eh=[...new Set(eanInText(q).map(eanRow).filter(i=>i>=0))];if(eh.length)return{hits:eh,exact:true,nums:[...new Set(eh.map(i=>IT[i][0]))]}}
+  const s=eanStrip(q).replace(/(\d)[ \t\r\n.\-\/]+(?=\d)/g,'$1'),seqs=s.match(/\d{9,}/g);if(!seqs)return null;
   const wins=[],first=[];for(const x of seqs){first.push(x.slice(0,9));for(let k=0;k+9<=x.length;k++)wins.push(x.slice(k,k+9))}
+  if(!first.length)return null;
   const set=new Set(wins);let hits=[];
   for(let i=0;i<IT.length;i++)if(set.has(IT[i][0]))hits.push(i);
   if(hits.length)return{hits,exact:true,nums:[...new Set(hits.map(i=>IT[i][0]))]};
@@ -1058,7 +1070,7 @@ function dictAuto(){VLOG=[];VT0=Date.now();vlog('Tastatur-Diktat erkannt');DICT=
   clearTimeout(dictW);dictW=setTimeout(()=>{if(DICT&&!dictGot){vlog('20 s kein Text');dictStop(false)}},20000)}
 $('#q').addEventListener('focus',()=>{QFT=0;QFT0=Date.now();const q=$('#q');QF0=DICT?'':q.value;if(q.value&&!DICT)setTimeout(()=>{try{q.setSelectionRange(0,q.value.length)}catch(e){}},0)});
 $('#q').addEventListener('click',()=>{const q=$('#q');if(Date.now()-QFT0<700&&q.value&&!DICT&&!QFT)try{q.setSelectionRange(0,q.value.length)}catch(e){}});
-$('#q').addEventListener('beforeinput',e=>{if(DICT)return;const t=e.inputType||'',d=(e.data||'').trim();
+$('#q').addEventListener('beforeinput',e=>{if(DICT||LTM)return;const t=e.inputType||'',d=(e.data||'').trim();
   if((t==='insertText'||t==='insertReplacementText')&&d.length>=2&&!/^[\d\s]+$/.test(d))dictAuto();else if(/^(insert|delete)/.test(t))QFT=1});
 $('#q').addEventListener('input',()=>{if(!DICT)return;const v=$('#q').value.trim();if(!dictGot&&v){dictGot=1;vlog('Text kommt: „'+v+'“');$('#dhint').hidden=true}
   clearTimeout(dictT);if(dictGot)dictT=setTimeout(()=>{if(DICT){vlog('Pause – fertig');$('#q').blur()}},2000)});
@@ -2486,10 +2498,12 @@ const AGCH=[
    ['Originalseite und Nr. kopieren',`${agP('Originalseite')} zeigt die Katalogseite, auf der der Artikel steht – er ist dort umrandet. ${agP('Nr. kopieren')} legt die Nummer in die Zwischenablage.`]],
    go:()=>agSample()>=0?[['Beispiel-Artikel öffnen',agShowSample]]:[]},
  {k:'scan',t:'Scannen',d:'Etikett und Produkt-Foto',s:()=>[
-   ['Etikett scannen','Unten auf <b>Scannen</b>, dann „Etikett scannen“. Kamera aufs Etikett, die Nummer in den Rahmen – wird er grün, ist sie erkannt.'],
+   ['Etikett scannen','Unten auf <b>Scannen</b>, dann „Etikett scannen (schnell)“. Kamera aufs Etikett, die Nummer in den Rahmen – die App liest Nummer und Strichcode. Wird der Rahmen grün, ist es erkannt.'],
+   ['Etikett mit iPhone lesen','Schwieriges Etikett (klein, schräg, spiegelt)? „Etikett mit iPhone lesen“: nochmal ins Suchfeld tippen, „Text scannen“, Kamera aufs Etikett, „Einsetzen“. Steht die Größe auf dem Etikett, ist sie gleich gewählt.'],
+   ['Strichcode','Beim ersten Eintragen merkt sich die App den Strichcode vom Etikett – für alle Kollegen. Danach reicht der Strichcode allein, und die richtige Größe ist schon gewählt.'],
    ['Gleich auf die Liste','Größe und Menge wählen, dann „Auf Liste + nächstes Etikett“ – die Kamera geht direkt wieder an. „Nur auf die Liste“ geht ohne Kamera weiter.'],
    ['Produkt fotografieren','Kein Etikett da? „Produkt fotografieren“ zeigt die 30 ähnlichsten Artikel – den richtigen antippen. Am besten füllt das Produkt das ganze Bild.'],
-   ['Tipps','Nummer groß und scharf ins Bild, ohne Blitz-Spiegelung. Klappt es live nicht: „Lieber mit Foto“. Falsche Nummer? „Nächstes Etikett“.']],
+   ['Tipps','Nummer groß und scharf ins Bild, ohne Blitz-Spiegelung. Klappt es live nicht: „Etikett mit iPhone lesen“ oder „Lieber mit Foto“. Falsche Nummer? „Nächstes Etikett“.']],
    go:()=>[['Scannen öffnen',()=>agTab('#tscan')]]},
  {k:'liste',t:'Bestell-Liste',d:'Fehlt, Überlegen, Holen',s:()=>[
    ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
@@ -2716,11 +2730,108 @@ function ordPdf(pages){
 }
 $('#lorder').addEventListener('click',ordStart);
 
+/* Strichcode (EAN-13 / UPC-A) im Kamerabild oder Foto lesen – läuft komplett auf dem Handy, auch offline.
+   Liest das Bild auf vielen Linien in mehreren Winkeln, sucht die Kanten der Striche und prüft am Ende die Prüfziffer. */
+const EANL=[[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+const EANG=EANL.map(p=>p.slice().reverse());
+const EANPAR={LLLLLL:0,LLGLGG:1,LLGGLG:2,LLGGGL:3,LGLLGG:4,LGGLLG:5,LGGGLL:6,LGLGLG:7,LGLGGL:8,LGGLGL:9};
+function eanOk(s){if(!/^\d{13}$/.test(s))return false;let t=0;for(let i=0;i<12;i++)t+=(s.charCodeAt(i)-48)*(i%2?3:1);return (10-t%10)%10===s.charCodeAt(12)-48}
+/* eine Ziffer aus 4 Läufen: am nächsten liegendes Muster */
+function eanDig(w,pats){let be=99,bd=-1;for(let d=0;d<10;d++){const p=pats[d];const e=Math.abs(w[0]-p[0])+Math.abs(w[1]-p[1])+Math.abs(w[2]-p[2])+Math.abs(w[3]-p[3]);if(e<be){be=e;bd=d}}return [be,bd]}
+/* Läufe (Breiten) ab Index s dekodieren – r: Breiten, dk: true = Strich */
+function eanTry(r,s){
+  let W=0;for(let k=0;k<59;k++)W+=r[s+k];const m=W/95;if(m<0.9)return null;
+  const g=k=>Math.abs(r[s+k]-m)<0.8*m;
+  if(!(g(0)&&g(1)&&g(2)&&g(27)&&g(28)&&g(29)&&g(30)&&g(31)&&g(56)&&g(57)&&g(58)))return null;
+  /* Tinte: Striche oft breiter als Lücken – aus den Rand- und Mittelzeichen schätzen und ausgleichen */
+  const bar=(r[s]+r[s+2]+r[s+28]+r[s+30]+r[s+56]+r[s+58])/6,sp=(r[s+1]+r[s+27]+r[s+29]+r[s+31]+r[s+57])/5,ink=(bar-sp)/2;
+  const w=[0,0,0,0];let par='',err=0,mx=0;const dg=[];
+  const dig=(o,left)=>{ // links: Lücke-Strich-Lücke-Strich, rechts: Strich-Lücke-Strich-Lücke
+    let sum=0;for(let k=0;k<4;k++){const isBar=left?(k%2===1):(k%2===0);w[k]=Math.max(.1,r[o+k]+(isBar?-ink:ink));sum+=w[k]}
+    for(let k=0;k<4;k++)w[k]=w[k]*7/sum};
+  for(let k=0;k<6;k++){dig(s+3+4*k,true);const a=eanDig(w,EANL),b=eanDig(w,EANG);const c=a[0]<=b[0]?a:b;par+=a[0]<=b[0]?'L':'G';dg.push(c[1]);err+=c[0];if(c[0]>mx)mx=c[0]}
+  for(let k=0;k<6;k++){dig(s+32+4*k,false);const a=eanDig(w,EANL);dg.push(a[1]);err+=a[0];if(a[0]>mx)mx=a[0]}
+  const f=EANPAR[par];if(f===undefined||err>7.5||mx>1.9)return null;
+  const code=f+dg.join('');return eanOk(code)?code:null}
+/* eine Linie: Helligkeitswerte → Kanten → Läufe → Codes (vorwärts; für „auf dem Kopf“ wird die Linie umgedreht) */
+const EANBUF={d:new Float32Array(4096),e:new Float32Array(2048),sg:new Int8Array(2048),r:new Float32Array(2048),rv:new Uint8Array(4096)};
+function eanFwd(a,n,out){
+  if(EANBUF.d.length<n)EANBUF.d=new Float32Array(n);
+  const d=EANBUF.d;let mx=0;
+  for(let x=2;x<n-2;x++){const v=(a[x+1]*2+a[x+2])-(a[x-1]*2+a[x-2]);d[x]=v;const av=v<0?-v:v;if(av>mx)mx=av}
+  if(mx<20)return;const T=Math.max(10,mx*0.16);
+  const E=EANBUF.e,SG=EANBUF.sg;let ne=0;
+  for(let x=3;x<n-3;x++){const v=d[x];if(v>-T&&v<T)continue;
+    const pos=v>0;if(pos?!(v>=d[x-1]&&v>d[x+1]):!(v<=d[x-1]&&v<d[x+1]))continue;
+    const den=d[x-1]-2*v+d[x+1];let p=x;if(den!==0){const o=0.5*(d[x-1]-d[x+1])/den;if(o>-1&&o<1)p+=o}
+    const s=pos?1:-1;
+    if(ne&&SG[ne-1]===s){const pv=d[Math.round(E[ne-1])];if(pos?v>pv:v<pv)E[ne-1]=p;continue}
+    if(ne>=E.length)break;E[ne]=p;SG[ne]=s;ne++}
+  if(ne<60)return;
+  const R=EANBUF.r,nr=ne-1;for(let k=0;k<nr;k++)R[k]=E[k+1]-E[k];
+  for(let k=0;k+59<=nr;k++){if(SG[k]!==-1)continue; // hier beginnt ein Strich (hell → dunkel)
+    const m=(E[k+59]-E[k])/95,q0=k>0?R[k-1]:E[k],q1=k+59<nr?R[k+59]:n-E[k+59];
+    if(q0<3*m||q1<3*m)continue;const c=eanTry(R,k);if(c)out.push(c)}}
+function eanLine(a,n,out){if(n<120)return;eanFwd(a,n,out);
+  if(EANBUF.rv.length<n)EANBUF.rv=new Uint8Array(n);const b=EANBUF.rv;for(let i=0;i<n;i++)b[i]=a[n-1-i];eanFwd(b,n,out)}
+/* ganzes Graubild: Linien in mehreren Winkeln; gibt Code → Anzahl Treffer. Hört früh auf, sobald ein Code sicher ist. */
+const EANA=[0,4,-4,8,-8,12,-12,16,-16,90,86,94,82,98,25,-25];
+let EANLB=new Uint8Array(4096);
+function eanScanGray(g,W,H,angles,enough){
+  const res=new Map(),out=[];angles=angles||EANA;enough=enough||3;
+  for(const deg of angles){const t=deg*Math.PI/180,dx=Math.cos(t),dy=Math.sin(t),nx=-dy,ny=dx;
+    const L=Math.ceil(Math.hypot(W,H)/2),cx=W/2,cy=H/2,span=Math.abs(nx)*W+Math.abs(ny)*H,lines=Math.max(10,Math.min(26,Math.round(span/28)));
+    if(EANLB.length<2*L+2)EANLB=new Uint8Array(2*L+2);
+    for(let li=1;li<lines;li++){const o=(li/lines-0.5)*span;let x=cx+nx*o-dx*L,y=cy+ny*o-dy*L,n=0;
+      for(let s=-L;s<=L;s++,x+=dx,y+=dy){const xi=x|0,yi=y|0;if(x<0||y<0||xi>=W||yi>=H){if(n)break;continue}EANLB[n++]=g[yi*W+xi]}
+      out.length=0;eanLine(EANLB,n,out);for(const c of out)res.set(c,(res.get(c)||0)+1)}
+    for(const v of res.values())if(v>=enough)return res}
+  return res}
+/* Graubild aus Video, Foto oder Canvas (höchstens maxW breit) */
+function eanGray(src,sw,sh,maxW,maxPix){const k=Math.min(1,maxW?maxW/sw:1,maxPix?Math.sqrt(maxPix/(sw*sh)):1),W=Math.max(1,Math.round(sw*k)),H=Math.max(1,Math.round(sh*k));
+  const c=eanGray.c||(eanGray.c=document.createElement('canvas'));c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,sw,sh,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let p=0,q=0;p<g.length;p++,q+=4)g[p]=(d[q]*77+d[q+1]*150+d[q+2]*29)>>8;return {g,W,H}}
+/* bester Code eines Bildes: mindestens 2 Linien müssen ihn gelesen haben (oder 1, wenn es ein Foto ist und nichts anderes gefunden wurde) */
+function eanBest(m,min){let best=null,bn=0;for(const [c,n] of m)if(n>bn){best=c;bn=n}return bn>=(min||2)?best:null}
+/* Strichcodes in einem Text (z. B. per „Text scannen“): so gedruckt wie unter dem Strichcode („4 039996 319052“)
+   oder als 13 Ziffern am Stück – nur mit gültiger Prüfziffer. Zeilenumbrüche können fehlen, deshalb nicht einfach alle Ziffern zusammenziehen. */
+const EANRX=[/(\d)[ \t\u00a0\r\n]+(\d{6})[ \t\u00a0\r\n]+(\d{6})(?!\d)/g,/(?:^|\D)(\d{13})(?!\d)/g,/(?:^|\D)(\d{12})(?!\d)/g];
+function eanFind(t){const s=String(t||''),out=[];
+  for(let k=0;k<3;k++){const rx=EANRX[k];rx.lastIndex=0;let m;while((m=rx.exec(s))){const c=k===0?m[1]+m[2]+m[3]:k===1?m[1]:'0'+m[1];
+    if(eanOk(c)){const st=k===0?m.index:m.index+m[0].length-m[1].length;out.push({c,a:st,b:m.index+m[0].length})}if(rx.lastIndex===m.index)rx.lastIndex++}}
+  return out}
+function eanInText(t){return [...new Set(eanFind(t).map(x=>x.c))]}
+/* Text ohne die Strichcode-Ziffern (damit sie nicht als Artikelnummer gelesen werden) */
+function eanStrip(t){const s=String(t||''),f=eanFind(t).sort((x,y)=>y.a-x.a);let o=s;for(const x of f)o=o.slice(0,x.a)+' ; '+o.slice(x.b);return o}
+
+/* Gemerkte Strichcodes: Strichcode → Katalog-Zeile (Nummer, Bezeichnung, Zusatz). Auf dem Handy gespeichert und
+   verschlüsselt mit allen Kollegen geteilt (gleicher Online-Speicher wie die gemeinsamen Listen). */
+const EANK='katalog-ean-1';
+let EANM={m:{},q:[],seen:{}};try{const x=JSON.parse(LS.get(EANK)||'null');if(x&&x.m)EANM=Object.assign(EANM,x)}catch(e){}
+const eanSave=()=>{try{LS.set(EANK,JSON.stringify(EANM))}catch(e){}};
+async function eanHid(c){return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('katalog-ean|'+c)))).slice(0,22)}
+/* Zeile zu einem Strichcode im aktuellen Katalog (oder -1) */
+function eanRow(c){const e=EANM.m[c];if(!e)return -1;const ks=katRes({nr:e.nr,d:e.d,z:e.z});return ks.st==='ok'||ks.st==='name'?ks.i:-1}
+async function eanLearn(c,i){if(!eanOk(c)||i<0||!IT[i])return;const t=IT[i],old=EANM.m[c];
+  if(old&&old.nr===t[0]&&old.d===t[1]&&(old.z||'')===(t[2]||''))return;
+  EANM.m[c]={nr:t[0],d:t[1],z:t[2]||'',ts:Date.now(),by:(LIST&&LIST.name)||''};if(!EANM.q.includes(c))EANM.q.push(c);eanSave();eanPush()}
+let eanBusy=false;
+async function eanPush(){if(eanBusy||!EANM.q.length||!navigator.onLine)return;eanBusy=true;
+  try{if(typeof syInit==='function'&&await syInit()){for(const c of EANM.q.slice()){const e=EANM.m[c];if(!e){EANM.q=EANM.q.filter(x=>x!==c);continue}
+      const id=await eanHid(c);await syPut('/ean/'+id,await syEnc({c,nr:e.nr,d:e.d,z:e.z,ts:e.ts,by:e.by}));EANM.seen[id]=e.ts;EANM.q=EANM.q.filter(x=>x!==c);eanSave()}}}
+  catch(e){}eanBusy=false}
+/* Gemerktes der Kollegen übernehmen (kommt über die Live-Verbindung der gemeinsamen Listen) */
+async function eanPull(){if(typeof CL==='undefined'||!CL||!CL.ean||!SK)return;let ch=false;
+  for(const id in CL.ean){const v=CL.ean[id];if(typeof v!=='string')continue;const o=await syDec(v);if(!o||!eanOk(o.c))continue;
+    if(EANM.seen[id]===o.ts)continue;EANM.seen[id]=o.ts;const cur=EANM.m[o.c];if(!cur||(o.ts||0)>(cur.ts||0)){EANM.m[o.c]={nr:o.nr,d:o.d,z:o.z||'',ts:o.ts||0,by:o.by||''};ch=true}}
+  if(ch)eanSave()}
+setInterval(()=>{eanPull();eanPush()},15000);addEventListener('online',()=>eanPush());
+
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>liveStart());
 $('#sclabelf').addEventListener('click',()=>$('#lfile').click());
 $('#scphoto').addEventListener('click',()=>$('#pfile').click());
-$('#phnew').addEventListener('click',()=>{if(PHMODE==='live')liveStart();else $(PHMODE==='etikett'?'#lfile':'#pfile').click()});
+$('#phnew').addEventListener('click',()=>{if(PHMODE==='live')liveStart();else if(PHMODE==='iphone')ltStart();else $(PHMODE==='etikett'?'#lfile':'#pfile').click()});
 $('#lfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!$('#scan').hidden)closeOv();if(f)labelScan(f)});
 $('#pfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!$('#scan').hidden)closeOv();if(f)photoSearch(f)});
 /* Etikett: Foto → Artikelnummer → Artikel */
@@ -2729,15 +2840,18 @@ async function labelScan(file){
   try{
     const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
-    labelShow(ocrScan(im,im.naturalWidth,im.naturalHeight),url,'etikett');
+    LEAN=null;let code=null;try{const G=eanGray(im,im.naturalWidth,im.naturalHeight,0,2.5e6);code=eanBest(eanScanGray(G.g,G.W,G.H),1)}catch(e){}
+    const ri=code?eanRow(code):-1;
+    if(ri>=0){LEAN={code,known:true,i:ri};labelShow({mode:'sicher',nr:IT[ri][0]},url,'etikett');eanAfter(ri)}
+    else{if(code)LEAN={code,known:false};labelShow(ocrScan(im,im.naturalWidth,im.naturalHeight),url,'etikett');eanAfter(-1)}
   }catch(e){toast('Das Foto konnte nicht gelesen werden')}
   loading(false);
 }
 function labelShow(r,url,mode){if(typeof lkHide==='function')lkHide();
-  const idx=[],add=n=>IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)}),nx=mode==='live'?'„Nächstes Etikett“':'„Neues Foto“';
+  const idx=[],add=n=>IT.forEach((t,i)=>{if(t[0]===n)idx.push(i)}),nx=mode==='live'||mode==='iphone'?'„Nächstes Etikett“':'„Neues Foto“';
   $('#q').value='';$('#qx').hidden=true;$('#install').hidden=true;
   if($('#res').hidden){listY=window.scrollY;$('#list').hidden=true;$('#res').hidden=false}
-  PMODE=true;PHMODE=mode;$('#phnew').textContent=mode==='live'?'Nächstes Etikett':'Neues Foto';
+  PMODE=true;PHMODE=mode;$('#phnew').textContent=mode==='live'||mode==='iphone'?'Nächstes Etikett':'Neues Foto';
   const f3=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');let box='';
   if(r.mode==='sicher'){add(r.nr);HL={r:[r.nr],n:[]};SINFO=idx.length>1?`${fmt(idx.length)} Artikel mit dieser Nummer`:'Artikel gefunden';$('#phtitle').textContent='Nummer erkannt: '+f3(r.nr);$('#phsub').textContent='Stimmt nicht? Einfach '+nx+'.'}
   else if(r.mode==='fremd'){r.cands.forEach(add);HL=NOHL;SINFO='Nicht im Katalog';gapLog('scan',r.read);$('#phtitle').textContent='Nicht im Katalog';$('#phsub').textContent='Gelesen: '+f3(r.read);
@@ -2746,7 +2860,7 @@ function labelShow(r,url,mode){if(typeof lkHide==='function')lkHide();
   else{HL=NOHL;SINFO='Keine Nummer erkannt';$('#phtitle').textContent='Keine Artikelnummer erkannt';$('#phsub').textContent='Nummer groß und scharf ins Bild, gerade halten.';
     box='<div class="none"><b>Auf dem Foto war keine Artikelnummer zu lesen</b>Nochmal mit „Neues Foto“ – die Nummer groß, scharf und gerade ins Bild. Oder die Nummer oben ins Suchfeld tippen.</div>'}
   RES=idx;
-  if(PURL&&PURL.startsWith('blob:'))URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url||'';$('#phead').hidden=false;
+  if(PURL&&PURL.startsWith('blob:'))URL.revokeObjectURL(PURL);PURL=url;$('#phimg').src=url||'';$('#phimg').style.display=url?'':'none';$('#phead').hidden=false;
   shown=0;$('#reslist').innerHTML=box;quickBox(r.mode==='sicher'?idx:[]);
   if(idx.length)more();info();window.scrollTo(0,0);
 }
@@ -2760,7 +2874,7 @@ async function liveStart(){
   if(!LIVEOK){$('#lfile').click();return}
   if(LV)return;
   let ac=null;try{const C=window.AudioContext||window.webkitAudioContext;if(C){ac=new C();if(ac.resume)ac.resume()}}catch(e){}
-  LV={ac,hist:[],n:0,ms:0,t0:Date.now(),done:false};SLOG=[];ST0=Date.now();slog('Start');
+  LV={ac,hist:[],n:0,ms:0,t0:Date.now(),done:false,ean:new Map()};LEAN=null;SLOG=[];ST0=Date.now();slog('Start');eanPull();eanPush();
   if(!$('#scan').hidden)closeOv();
   $('#lframe').className='lframe';$('#lstat').textContent='Kamera startet …';$('#lphoto').classList.remove('hi');$('#ltorch').hidden=true;$('#ltorch').textContent='Licht an';
   openOv($('#live'));
@@ -2789,6 +2903,11 @@ function liveLoop(){const L=LV;if(!L||L.done)return;
   try{c=liveCrop();if(c){const {nrs}=ocrDict(),n=nrs.length,ST={best:new Float32Array(n).fill(-1e9),ex:new Float32Array(n).fill(-1e9),exMin:new Float32Array(n),runs:[]};
     const base=ocrGray(c,c.width,c.height,1200),im=L.n%4===3?ocrRot(base.g,base.W,base.H,2):base;ocrPass(im.g,im.W,im.H,ST,false);d=ocrDecide(ST);
     any=ST.runs.length>0||d.mode==='unsicher'}}catch(e){slog('Fehler '+(e&&e.message))}
+  /* Strichcode im ganzen Bild – ist er schon gemerkt, reicht er allein */
+  let bc=null;try{const v=$('#lvid');if(v.videoWidth){const G=eanGray(v,v.videoWidth,v.videoHeight,0,1.3e6),m=eanScanGray(G.g,G.W,G.H);
+    for(const [c,n] of m)L.ean.set(c,(L.ean.get(c)||0)+n);bc=eanBest(L.ean,2)}}catch(e){slog('Strichcode-Fehler '+(e&&e.message))}
+  if(bc&&!L.bc){L.bc=bc;slog('Strichcode '+bc)}
+  if(bc){const ri=eanRow(bc);if(ri>=0){liveHitEan(bc,ri,c);return}}
   const ms=performance.now()-t1,now=Date.now();L.n++;L.ms+=ms;
   if(d&&(d.mode==='sicher'||d.mode==='fremd')){const key=d.mode==='sicher'?d.nr:'?'+d.read;L.hist=L.hist.filter(h=>now-h.t<3000);
     const prev=L.hist.length?L.hist[L.hist.length-1].key:'';L.hist.push({key,t:now});if(prev!==key)slog('gelesen '+(d.mode==='sicher'?d.nr:d.read+' (nicht im Katalog)'));
@@ -2796,15 +2915,56 @@ function liveLoop(){const L=LV;if(!L||L.done)return;
     $('#lframe').className='lframe read';$('#lstat').textContent='Ruhig halten …'}
   else{const age=now-L.t0;
     if(any){$('#lframe').className='lframe read';$('#lstat').textContent='Ruhig halten …'}
+    else if(L.bc){$('#lframe').className='lframe';$('#lstat').textContent='Strichcode erkannt – jetzt die Art.-Nr. in den Rahmen'}
     else{$('#lframe').className='lframe';$('#lstat').textContent=age>12000?'Klappt nicht? Näher ran – oder:':age>5000?'Näher ran, Nummer gerade in den Rahmen':'Artikelnummer in den Rahmen halten'}
     if(age>12000)$('#lphoto').classList.add('hi')}
   L.tm=setTimeout(liveLoop,Math.max(40,200-ms))}
 function liveHit(d,c){const L=LV;if(!L)return;L.done=true;beep(L.ac);$('#lframe').className='lframe ok';$('#lstat').textContent='Erkannt ✓';
   slog('angenommen nach '+((Date.now()-L.t0)/1000).toFixed(1)+' s · '+L.n+' Bilder geprüft, je Ø '+Math.round(L.ms/L.n)+' ms');
   let url='';try{url=c.toDataURL('image/jpeg',.82)}catch(e){}
-  setTimeout(()=>{if(!$('#live').hidden)closeOv();labelShow(d,url,'live')},380)}
+  const bc=L.bc||(L.ean.size===1?[...L.ean.keys()][0]:null);LEAN=bc?{code:bc,known:false}:null;
+  setTimeout(()=>{if(!$('#live').hidden)closeOv();labelShow(d,url,'live');eanAfter(-1)},380)}
+function liveHitEan(code,i,c){const L=LV;if(!L)return;L.done=true;beep(L.ac);$('#lframe').className='lframe ok';$('#lstat').textContent='Strichcode erkannt ✓';
+  slog('Strichcode bekannt nach '+((Date.now()-L.t0)/1000).toFixed(1)+' s');LEAN={code,known:true,i};
+  let url='';try{const v=$('#lvid'),k=Math.min(1,900/v.videoWidth),cv=document.createElement('canvas');cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);url=cv.toDataURL('image/jpeg',.8)}catch(e){}
+  setTimeout(()=>{if(!$('#live').hidden)closeOv();labelShow({mode:'sicher',nr:IT[i][0]},url,'live');eanAfter(i)},380)}
 $('#lphoto').addEventListener('click',()=>{if(!$('#live').hidden)closeOv();$('#lfile').click()});
 $('#ltorch').addEventListener('click',async()=>{const L=LV;if(!L||!L.tr)return;L.torch=!L.torch;try{await L.tr.applyConstraints({advanced:[{torch:L.torch}]});$('#ltorch').textContent=L.torch?'Licht aus':'Licht an'}catch(e){$('#ltorch').hidden=true}});
+/* Strichcode beim Etikett: Hinweis im Schnell-Eintragen und gemerkte Größe gleich wählen */
+let LEAN=null,LTM=false,LTSZ=-1,ltT=0;
+function eanNote(){const el=$('#qean');let h='';
+  if(PHMODE==='iphone'&&LTSZ>=0&&QC===LTSZ)h=`<b>Vom Etikett gelesen (iPhone) ✓</b>„Größe ${esc(IT[LTSZ][2]||IT[LTSZ][3]||'')}“ stand mit auf dem Etikett – ist schon gewählt.`;
+  else if(LEAN&&LEAN.known&&LEAN.i>=0&&IT[LEAN.i])h=`<b>Strichcode erkannt ✓${IT[LEAN.i][2]?' – '+esc(IT[LEAN.i][2]):''}</b>Gemerkt – die richtige Zeile ist schon gewählt.`;
+  else if(LEAN&&LEAN.code)h=`<b>Neuer Strichcode</b>${QI.length>1?'Wähl die Größe wie gewohnt – ':''}Beim Eintragen merkt sich die App den Strichcode für alle. Ab dann reicht er allein.`;
+  el.innerHTML=h;el.hidden=!h}
+function eanAfter(i){if(i>=0&&IT[i]){if(QI.includes(i))qPick(i);$('#phtitle').textContent='Strichcode: '+IT[i][1];$('#phsub').textContent='Art.-Nr. '+IT[i][0].replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3')+(IT[i][2]?' · '+IT[i][2]:'')}eanNote()}
+/* Etikett mit iPhone lesen: Suchfeld öffnen, Apples „Text scannen“ liest das Etikett, die App findet Nummer, Größe und Strichcode darin */
+function ltStart(){LTM=true;LEAN=null;LTSZ=-1;eanPull();eanPush();if(!$('#scan').hidden)closeOv();const q=$('#q');q.value='';$('#qx').hidden=true;q.focus();$('#lthint').hidden=false;
+  try{LS.set('katalog-iph-used','1')}catch(e){}$('#sciphn').hidden=true}
+function ltHide(){$('#lthint').hidden=true}
+if(LS.get('katalog-iph-used'))$('#sciphn').hidden=true;
+$('#sciph').addEventListener('click',ltStart);
+$('#lthx').addEventListener('click',()=>{ltHide();LTM=false;$('#q').blur()});
+function ltSize(t,idx){if(!idx||idx.length<2)return -1;
+  /* hinter „Größe“ die längste Größe dieses Artikels suchen, die dort steht – klappt auch, wenn Zeilenumbrüche fehlen („Größe SACHTUNG …“) */
+  const nz=x=>String(x||'').toUpperCase().replace(/[\s\u00a0]+/g,'').replace(/[–—]/g,'-');
+  const cand=[];for(const i of idx)for(const v of new Set([nz(IT[i][2]),nz(IT[i][3])]))if(v&&v!=='1'&&v!=='-')cand.push({i,v});
+  const rx=/Gr(?:ö|oe|o)(?:ß|ss|b)e?\.?[\s\u00a0]*:?/gi;let m,best=null;
+  while((m=rx.exec(String(t||'')))){const rest=nz(String(t).slice(m.index+m[0].length,m.index+m[0].length+24));
+    for(const c of cand)if(rest.startsWith(c.v)&&!/^[0-9]/.test(rest.slice(c.v.length))&&(!best||c.v.length>best.v.length))best=c}
+  if(!best)return -1;const rows=new Set(cand.filter(c=>c.v===best.v).map(c=>c.i));return rows.size===1?best.i:-1}
+function ltCheck(){if(!LTM||DICT)return false;const q=$('#q'),txt=q.value;if(!txt||txt.replace(/\D/g,'').length<9)return false;
+  let i=-1;const eans=eanInText(txt);for(const c of eans){const r=eanRow(c);if(r>=0){i=r;LEAN={code:c,known:true,i:r};break}}
+  if(i<0&&eans.length)LEAN={code:eans[0],known:false};
+  let nr=i>=0?IT[i][0]:null;
+  if(!nr){const nh=numberHits(txt);if(!nh||!nh.hits.length)return false;const nums=[...new Set(nh.hits.map(k=>IT[k][0]))];if(nums.length!==1)return false;nr=nums[0]}
+  LTM=false;ltHide();clearTimeout(qt);clearTimeout(ltT);
+  labelShow({mode:'sicher',nr},'','iphone');
+  LTSZ=i>=0?-1:ltSize(txt,QI);if(i>=0)eanAfter(i);else{if(LTSZ>=0)qPick(LTSZ);$('#phsub').textContent='per iPhone-Texterkennung';eanNote()}
+  try{q.blur()}catch(e){}return true}
+$('#q').addEventListener('input',e=>{if(!LTM||e.isComposing)return;clearTimeout(ltT);ltT=setTimeout(ltCheck,350)});
+$('#q').addEventListener('compositionend',()=>{if(LTM){clearTimeout(ltT);ltT=setTimeout(ltCheck,350)}});
+$('#q').addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==$('#q')){ltHide();if(LTM&&$('#q').value)ltCheck()}},350)});
 /* Schnell auf die Liste: nach dem Etikett-Scan Menge wählen und gleich das nächste Etikett scannen */
 let QI=[],QC=-1,QT='fehlt',QQ=1,QVON=-1;
 function qSeg(t,von){if(t==='holen'&&LIST.orte.length<2)t='fehlt';QT=t;if(von!==undefined||t==='holen')QVON=vonOk(von===undefined?QVON:von);document.querySelectorAll('#qseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));vonUi($('#qvon'),t,QVON)}
@@ -2826,12 +2986,13 @@ function qAdd(){if(QC<0)return false;const i=QC,t=IT[i];let e=findL(i);
   if(!e){e={k:freeKey(i,LIST.akt),nr:t[0],d:t[1],z:t[2],n:'',o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
   e.q=QQ;e.t=QT;e.von=QT==='holen'?QVON:undefined;e.done=false;saveList();refreshAdd(i);renderList();
   document.querySelectorAll('#qsz button').forEach(b=>{if(+b.dataset.i===i)b.classList.add('in')});
-  toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste ${ortN(LIST.akt)}${typTxt(QT,QVON)}`);return true}
+  let lt='';if(LEAN&&LEAN.code&&(!LEAN.known||LEAN.i!==i)){eanLearn(LEAN.code,i);LEAN.known=true;LEAN.i=i;lt=' · Strichcode gemerkt';eanNote()}
+  toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste ${ortN(LIST.akt)}${typTxt(QT,QVON)}${lt}`);return true}
 $('#qsz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qPick(+b.dataset.i)});
 $('#qseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qSeg(b.dataset.t)});
 $('#qqm').addEventListener('click',()=>qSetQ(QQ-1));$('#qqp').addEventListener('click',()=>qSetQ(QQ+1));
 $('#qqv').addEventListener('change',()=>qSetQ($('#qqv').value));$('#qqv').addEventListener('input',()=>{const v=parseInt($('#qqv').value,10);if(v>0)QQ=Math.min(9999,v)});
-$('#qnext').addEventListener('click',()=>{if(qAdd()){if(PHMODE==='live')liveStart();else $('#lfile').click()}});
+$('#qnext').addEventListener('click',()=>{if(qAdd()){if(PHMODE==='live')liveStart();else if(PHMODE==='iphone')ltStart();else $('#lfile').click()}});
 $('#qonly').addEventListener('click',()=>{if(qAdd())qPick(QC)});
 async function featDB(){if(!FDB)FDB=new Uint8Array(await getBin('f.'+EXT));return FDB}
 async function photoSearch(file){if(typeof lkHide==='function')lkHide();
@@ -2850,7 +3011,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-21-5';let lastChk=0;
+const APPV='2026-12-21-6';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
