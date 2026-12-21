@@ -247,6 +247,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     </div>
   </div>
 </div>
+<div id="ordok" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordokt"><div class="sh"><div class="shh"><h2 id="ordokt">Bestellung fertig</h2><button class="x" data-close>Schließen</button></div><p id="ordokx" class="agin"></p><button id="ordgo" class="agtry">Jetzt senden</button></div></div>
 <div id="ordw" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordt"><div class="sh"><div class="shh"><h2 id="ordt">Bestellung</h2><button class="x" data-close>Schließen</button></div><p class="agin">Für welche Liste soll die Bestellung erstellt werden?</p><div id="ordl"></div></div></div>
 <div id="ag" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="agt"><div class="sh" id="agsh"></div></div>
 <div id="agtip" class="agtip" hidden role="dialog" aria-label="Hinweis zur Anleitung"><b>Neu hier?</b>Hier oben findest du die Anleitung – alle Funktionen in kurzen Schritten.<div class="r"><button id="agtno">Später</button><button id="agtgo">Ansehen</button></div></div>
@@ -1408,10 +1409,7 @@ function listPdf(){
   out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
   return new Blob([out],{type:'application/pdf'});
 }
-$('#lshare').addEventListener('click',async()=>{const text=listText();
-  if(navigator.share){try{await navigator.share({title:'Bestell-Liste',text});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}
-});
+$('#lshare').addEventListener('click',()=>ordTeilen(listText()));   /* Text + Katalogseiten (order.js) */
 $('#lprint').addEventListener('click',async()=>{
   const blob=listPdf(),name=`Bestellliste ${LVW>=0?ortN(LVW):'Alle'} ${today().replace(/\./g,'-')}.pdf`,file=new File([blob],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Bestell-Liste'});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -2440,8 +2438,8 @@ const AGCH=[
    ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
    ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
    ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
-   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp.`],
-   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text, ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
+   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. Auch ${agP('Teilen')} hängt diese Seiten immer mit an.`],
+   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text (mit den Katalogseiten), ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
    go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
  {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
    ['Liste teilen',`In der Liste auf ${agP('Gemeinsam nutzen')}, Liste wählen und mit wem: Nur ich, Alle oder Ausgewählte. Änderungen sind bei allen sofort da – mit Name und Uhrzeit.`],
@@ -2533,69 +2531,111 @@ $('#q').addEventListener('focus',()=>agTipHide(true));$('#q').addEventListener('
 addEventListener('scroll',()=>{if(window.scrollY>80)agTipHide(true)},{passive:true});
 setTimeout(agTipTry,2500);
 
-/* ===== Bestellung senden: Original-Katalogseiten mit der Menge in „Bestell-Menge“ (nur offene „Fehlt“-Einträge) ===== */
+/* ===== Bestellung: Original-Katalogseiten mit der Menge in „Bestell-Menge“ (nur offene „Fehlt“-Einträge) =====
+   Geht bei „Bestellung senden“ UND bei „Teilen“ mit raus. Die PDF wird im Hintergrund vorbereitet, solange die Liste offen ist –
+   so öffnet sich das Teilen-Menü sofort. Ist sie noch nicht fertig, kommt nach dem Erstellen „Jetzt senden“ (das iPhone verlangt dafür einen frischen Tipp). */
 const ORDX=[[386.0,441.3],[814.4,869.7]],ORDH=79.5,ORDBLUE='#1236b8',ORDFONT='-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif';
+const ORDC=new Map();let ordBusy=false,ordWarmT=0,ordJob=Promise.resolve();
 function ordRows(oid){
   const m=new Map();
   for(const x of LIST.items){if(x.done||x.o!==oid||(x.t||'fehlt')!=='fehlt'||!(x.q>0))continue;
     const e=m.get(x.k);if(e)e.q+=x.q;else m.set(x.k,{k:x.k,nr:x.nr||'',d:x.d||'',z:x.z||'',q:x.q})}
   return [...m.values()];
 }
+const ordSig=rows=>rows.map(r=>r.k+'='+r.q).join('|');
 function ordLists(){return LIST.orte.map(L=>({id:L.id,n:ortN(L.id),c:ordRows(L.id).length})).filter(x=>x.c>0)}
-function ordStart(){
-  if(LVW>=0){ordMake(LVW);return}
-  const ls=ordLists();
-  if(!ls.length){toast('Keine offenen „Fehlt“-Einträge zum Bestellen');return}
-  if(ls.length===1){ordMake(ls[0].id);return}
-  $('#ordl').innerHTML=ls.map(x=>`<button class="ordb" data-oid="${x.id}"><b>${esc(x.n)}</b><span>${x.c} Artikel</span></button>`).join('');
-  openOv($('#ordw'));
-}
-$('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordMake(id),80)});
+function ordFresh(oid){const rows=ordRows(oid);if(!rows.length)return {none:1};const c=ORDC.get(oid);return c&&c.sig===ordSig(rows)?c:null}
 function ordImg(buf){return new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([buf],{type:'image/webp'})),im=new Image();
   im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Bild'))};im.src=u})}
 function ordJpg(cv){return new Promise((ok,no)=>cv.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a)),no):no(new Error('jpg')),'image/jpeg',0.85))}
 function ordFit(ctx,s,w){s=String(s);if(ctx.measureText(s).width<=w)return s;while(s.length>1&&ctx.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
-let ordBusy=false;
-async function ordMake(oid){
-  if(ordBusy)return;const rows=ordRows(oid);
-  if(!rows.length){toast('Keine offenen „Fehlt“-Einträge auf dieser Liste');return}
-  ordBusy=true;const btn=$('#lorder');if(btn){btn.disabled=true;btn.textContent='Bestellung wird erstellt …'}
-  try{
-    const byPage=new Map(),extra=[];
-    for(const r of rows){const i=idxOf(r.k);
-      if(i>=0&&IT[i][11]>0&&!IT[i][15]){const p=IT[i][11];if(!byPage.has(p))byPage.set(p,[]);byPage.get(p).push({col:IT[i][13],T:IT[i][14],q:r.q})}
-      else extra.push(r)}
-    const pages=[],P=[...byPage.keys()].sort((a,b)=>a-b),cv=document.createElement('canvas'),ctx=cv.getContext('2d');
-    let n=0;
-    for(const p of P){n++;toast(`Bestellung wird erstellt … Seite ${n} von ${P.length}`);
-      const im=await ordImg(await part('s',p));cv.width=im.naturalWidth;cv.height=im.naturalHeight;
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0);
-      const sx=cv.width/D.pw,sy=cv.height/D.ph;
-      for(const it of byPage.get(p)){const [a,b]=ORDX[it.col?1:0],X0=a*sx,X1=b*sx,Y0=it.T*sy,Y1=(it.T+ORDH)*sy,s=String(it.q);
-        let fs=Math.round((Y1-Y0)*0.42);ctx.font=`bold ${fs}px ${ORDFONT}`;
-        while(ctx.measureText(s).width>(X1-X0)*0.86&&fs>12){fs-=2;ctx.font=`bold ${fs}px ${ORDFONT}`}
-        ctx.fillStyle=ORDBLUE;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,(X0+X1)/2,(Y0+Y1)/2+fs*0.04)}
-      pages.push({jpg:await ordJpg(cv),w:cv.width,h:cv.height})}
-    if(extra.length){const W=1241,H=1755,M=84,RH=40,per=Math.floor((H-2*M-170)/RH);
-      for(let s0=0;s0<extra.length;s0+=per){cv.width=W;cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textAlign='left';ctx.textBaseline='alphabetic';
-        let y=M+40;ctx.fillStyle='#e2001a';ctx.font=`bold 40px ${ORDFONT}`;ctx.fillText('Weitere Artikel',M,y);
-        y+=40;ctx.fillStyle='#444';ctx.font=`26px ${ORDFONT}`;ctx.fillText('Diese Artikel stehen auf keiner Katalogseite.',M,y);
-        y+=60;const C=[M,M+150,M+400,W-M-210];ctx.font=`bold 24px ${ORDFONT}`;ctx.fillStyle='#555';
-        [['Menge',C[0]],['Artikel-Nr.',C[1]],['Bezeichnung',C[2]],['Zusatz',C[3]]].forEach(([t,x])=>ctx.fillText(t,x,y));
-        y+=14;ctx.fillStyle='#999';ctx.fillRect(M,y,W-2*M,2);y+=RH;
-        for(const r of extra.slice(s0,s0+per)){ctx.fillStyle=ORDBLUE;ctx.font=`bold 28px ${ORDFONT}`;ctx.fillText(String(r.q),C[0],y);
-          ctx.fillStyle='#151515';ctx.font=`26px ${ORDFONT}`;ctx.fillText(ordFit(ctx,r.nr||'–',C[2]-C[1]-16),C[1],y);
-          ctx.fillText(ordFit(ctx,r.d,C[3]-C[2]-16),C[2],y);ctx.fillText(ordFit(ctx,r.z,W-M-C[3]),C[3],y);
-          ctx.fillStyle='#ddd';ctx.fillRect(M,y+12,W-2*M,1);y+=RH}
-        pages.push({jpg:await ordJpg(cv),w:W,h:H})}}
-    const blob=ordPdf(pages),name=`Bestellung ${ortN(oid)} ${today().replace(/\./g,'-')}.pdf`.replace(/[\\/:*?"<>|]/g,'-'),file=new File([blob],name,{type:'application/pdf'});
-    $('#toast').hidden=true;
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Bestellung'});return}catch(e){if(e&&e.name==='AbortError')return}}
-    const url=URL.createObjectURL(blob);let w=null;try{w=window.open(url,'_blank')}catch(e){}
-    if(!w){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
-  }catch(e){toast('Die Bestellung konnte nicht erstellt werden. Bitte Internet prüfen und nochmal versuchen.')}
+const ordPause=()=>new Promise(r=>setTimeout(r,20));
+/* baut die PDF einer Liste (oder nimmt die fertige aus dem Zwischenspeicher) */
+function ordBuild(oid,quiet){const run=ordJob.then(()=>ordBuild1(oid,quiet));ordJob=run.catch(()=>{});return run}
+async function ordBuild1(oid,quiet){
+  const rows=ordRows(oid);if(!rows.length)return null;const sig=ordSig(rows),c=ORDC.get(oid);if(c&&c.sig===sig)return c;
+  const byPage=new Map(),extra=[];
+  for(const r of rows){const i=idxOf(r.k);
+    if(i>=0&&IT[i][11]>0&&!IT[i][15]){const p=IT[i][11];if(!byPage.has(p))byPage.set(p,[]);byPage.get(p).push({col:IT[i][13],T:IT[i][14],q:r.q})}
+    else extra.push(r)}
+  const P=[...byPage.keys()].sort((a,b)=>a-b);if(quiet&&P.length>30)return null;
+  const pages=[],cv=document.createElement('canvas'),ctx=cv.getContext('2d');let n=0;
+  for(const p of P){n++;if(!quiet)toast(`Bestellung wird erstellt … Seite ${n} von ${P.length}`);else await ordPause();
+    const im=await ordImg(await part('s',p));cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0);
+    const sx=cv.width/D.pw,sy=cv.height/D.ph;
+    for(const it of byPage.get(p)){const [a,b]=ORDX[it.col?1:0],X0=a*sx,X1=b*sx,Y0=it.T*sy,Y1=(it.T+ORDH)*sy,s=String(it.q);
+      let fs=Math.round((Y1-Y0)*0.42);ctx.font=`bold ${fs}px ${ORDFONT}`;
+      while(ctx.measureText(s).width>(X1-X0)*0.86&&fs>12){fs-=2;ctx.font=`bold ${fs}px ${ORDFONT}`}
+      ctx.fillStyle=ORDBLUE;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,(X0+X1)/2,(Y0+Y1)/2+fs*0.04)}
+    pages.push({jpg:await ordJpg(cv),w:cv.width,h:cv.height})}
+  if(extra.length){const W=1241,H=1755,M=84,RH=40,per=Math.floor((H-2*M-170)/RH);
+    for(let s0=0;s0<extra.length;s0+=per){cv.width=W;cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+      let y=M+40;ctx.fillStyle='#e2001a';ctx.font=`bold 40px ${ORDFONT}`;ctx.fillText('Weitere Artikel',M,y);
+      y+=40;ctx.fillStyle='#444';ctx.font=`26px ${ORDFONT}`;ctx.fillText('Diese Artikel stehen auf keiner Katalogseite.',M,y);
+      y+=60;const C=[M,M+150,M+400,W-M-210];ctx.font=`bold 24px ${ORDFONT}`;ctx.fillStyle='#555';
+      [['Menge',C[0]],['Artikel-Nr.',C[1]],['Bezeichnung',C[2]],['Zusatz',C[3]]].forEach(([t,x])=>ctx.fillText(t,x,y));
+      y+=14;ctx.fillStyle='#999';ctx.fillRect(M,y,W-2*M,2);y+=RH;
+      for(const r of extra.slice(s0,s0+per)){ctx.fillStyle=ORDBLUE;ctx.font=`bold 28px ${ORDFONT}`;ctx.fillText(String(r.q),C[0],y);
+        ctx.fillStyle='#151515';ctx.font=`26px ${ORDFONT}`;ctx.fillText(ordFit(ctx,r.nr||'–',C[2]-C[1]-16),C[1],y);
+        ctx.fillText(ordFit(ctx,r.d,C[3]-C[2]-16),C[2],y);ctx.fillText(ordFit(ctx,r.z,W-M-C[3]),C[3],y);
+        ctx.fillStyle='#ddd';ctx.fillRect(M,y+12,W-2*M,1);y+=RH}
+      pages.push({jpg:await ordJpg(cv),w:W,h:H})}}
+  const name=`Bestellung ${ortN(oid)} ${today().replace(/\./g,'-')}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
+  const e={sig,file:new File([ordPdf(pages)],name,{type:'application/pdf'}),n:pages.length,c:rows.length};
+  if(sig===ordSig(ordRows(oid)))ORDC.set(oid,e);return e;
+}
+/* Teilen-Menü öffnen; false = das iPhone hat es ohne frischen Tipp abgelehnt */
+async function ordShare(files,text,title){
+  const d={files,title};if(text)d.text=text;
+  if(navigator.canShare&&navigator.canShare(d)){try{await navigator.share(d);return true}catch(e){if(e&&e.name==='AbortError')return true;if(e&&e.name==='NotAllowedError')return false}}
+  const url=URL.createObjectURL(files[0]);let w=null;try{w=window.open(url,'_blank')}catch(e){}
+  if(!w){const a=document.createElement('a');a.href=url;a.download=files[0].name;document.body.appendChild(a);a.click();a.remove()}
+  if(text){try{await navigator.clipboard.writeText(text);toast('Text kopiert – jetzt einfügen')}catch(e){}}
+  return true;
+}
+let ORDOK=null;
+function ordReady(es,text,title){
+  ORDOK={files:es.map(e=>e.file),text,title};const n=es.reduce((a,e)=>a+e.n,0);
+  $('#ordokx').textContent=(es.length>1?es.map(e=>e.file.name.replace(/\.pdf$/,'')).join(', '):'Die Bestellung')+` ist fertig – ${n} ${n===1?'Seite':'Seiten'} aus dem Katalog mit den Mengen.`;
+  openOv($('#ordok'));
+}
+$('#ordgo').addEventListener('click',()=>{const o=ORDOK;if(!o)return;closeOv();ordShare(o.files,o.text,o.title)});
+/* gemeinsamer Weg für „Bestellung senden“ und „Teilen“ */
+async function ordGo(oids,text,title){
+  const fr=oids.map(ordFresh).filter(f=>!f||!f.none);
+  if(fr.length&&fr.every(Boolean)){if(!(await ordShare(fr.map(f=>f.file),text,title)))ordReady(fr,text,title);return}
+  if(ordBusy)return;ordBusy=true;const btn=$('#lorder');if(btn){btn.disabled=true;btn.textContent='Bestellung wird erstellt …'}
+  try{const es=[];for(const oid of oids){const e=await ordBuild(oid,false);if(e)es.push(e)}
+    $('#toast').hidden=true;if(es.length)ordReady(es,text,title)}
+  catch(e){toast('Die Bestellung konnte nicht erstellt werden. Bitte Internet prüfen und nochmal versuchen.')}
   finally{ordBusy=false;if(btn){btn.disabled=false;btn.textContent='Bestellung senden'}}
 }
+function ordStart(){
+  if(LVW>=0){if(!ordRows(LVW).length){toast('Keine offenen „Fehlt“-Einträge auf dieser Liste');return}ordSend(LVW);return}
+  const ls=ordLists();
+  if(!ls.length){toast('Keine offenen „Fehlt“-Einträge zum Bestellen');return}
+  if(ls.length===1){ordSend(ls[0].id);return}
+  $('#ordl').innerHTML=ls.map(x=>`<button class="ordb" data-oid="${x.id}"><b>${esc(x.n)}</b><span>${x.c} Artikel</span></button>`).join('');
+  openOv($('#ordw'));
+}
+function ordSend(oid){const c=ordRows(oid).length;
+  ordGo([oid],`Bestellung ${ortN(oid)} – ${today()}${LIST.name?'\nvon '+LIST.name:''}\n${c} ${c===1?'Artikel':'Artikel'} – die Katalogseiten mit den Mengen sind im Anhang.`,`Bestellung ${ortN(oid)} ${today()}`)}
+$('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordSend(id),80)});
+/* „Teilen“: Text wie bisher – und die Katalogseiten jeder Liste mit offenen „Fehlt“-Einträgen als PDF dazu */
+function ordTeilen(text){
+  const oids=LVW>=0?(ordRows(LVW).length?[LVW]:[]):ordLists().map(x=>x.id);
+  if(oids.length){ordGo(oids,text,`Bestell-Liste ${lvName()} ${today()}`);return}
+  (async()=>{if(navigator.share){try{await navigator.share({title:'Bestell-Liste',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}})();
+}
+/* im Hintergrund vorbereiten, solange die Liste offen ist */
+function ordWarmSoon(){clearTimeout(ordWarmT);ordWarmT=setTimeout(ordWarm,1200)}
+async function ordWarm(){if($('#lst').hidden||ordBusy)return;
+  const oids=LVW>=0?[LVW]:ordLists().map(x=>x.id);
+  for(const oid of oids){const f=ordFresh(oid);if(f)continue;try{await ordBuild(oid,true)}catch(e){}if($('#lst').hidden)return}}
+new MutationObserver(ordWarmSoon).observe($('#litems'),{childList:true,subtree:true});
+new MutationObserver(()=>{if(!$('#lst').hidden)ordWarmSoon()}).observe($('#lst'),{attributes:true,attributeFilter:['hidden']});
 /* PDF mit einem Seitenbild (JPEG) je Seite, A4 hoch */
 function ordPdf(pages){
   const te=new TextEncoder(),parts=[],off=[];let pos=0;
@@ -2749,7 +2789,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-21-2';let lastChk=0;
+const APPV='2026-12-21-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
