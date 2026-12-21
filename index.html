@@ -247,6 +247,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     </div>
   </div>
 </div>
+<div id="ordw" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordt"><div class="sh"><div class="shh"><h2 id="ordt">Bestellung</h2><button class="x" data-close>Schließen</button></div><p class="agin">Für welche Liste soll die Bestellung erstellt werden?</p><div id="ordl"></div></div></div>
 <div id="ag" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="agt"><div class="sh" id="agsh"></div></div>
 <div id="agtip" class="agtip" hidden role="dialog" aria-label="Hinweis zur Anleitung"><b>Neu hier?</b>Hier oben findest du die Anleitung – alle Funktionen in kurzen Schritten.<div class="r"><button id="agtno">Später</button><button id="agtgo">Ansehen</button></div></div>
 <div id="toc" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="toctitle">
@@ -345,6 +346,9 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .lkar.off .tx{opacity:.45}
 .lkar .qs{display:flex;align-items:center;gap:6px}.lkar .qs b{min-width:26px;text-align:center;font-size:16px}
 .lkar .qs button{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:19px;font-weight:700;color:var(--ink)}
+/* Bestellung senden */
+.acts button.ord{grid-column:1/-1;order:-1;background:var(--red);color:#fff}.acts button.ord:disabled{opacity:.65}
+.ordb{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 16px;margin-bottom:8px;font:inherit;font-size:16px;text-align:left}.ordb span{color:var(--mute);font-size:14px;white-space:nowrap}
 /* Anleitung */
 .hbtn.ag{display:flex;align-items:center;gap:7px;height:38px;padding:0 12px 0 10px;font-size:15px;flex:none}
 .hbtn.ag svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -670,7 +674,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <button id="lcpy" class="lshr" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg>In andere Liste übernehmen</button>
     <div id="lrenbox" class="obox" hidden></div>
     <div id="litems"></div>
-    <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button></div>
+    <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button><button id="lorder" class="ord">Bestellung senden</button></div>
     <button id="lclear" class="off danger">Liste leeren</button>
   </div>
 </div>
@@ -2436,6 +2440,7 @@ const AGCH=[
    ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
    ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
    ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
+   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp.`],
    ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text, ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
    go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
  {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
@@ -2527,6 +2532,88 @@ document.addEventListener('pointerdown',e=>{const t=$('#agtip');if(t&&!t.hidden&
 $('#q').addEventListener('focus',()=>agTipHide(true));$('#q').addEventListener('input',()=>agTipHide(true));
 addEventListener('scroll',()=>{if(window.scrollY>80)agTipHide(true)},{passive:true});
 setTimeout(agTipTry,2500);
+
+/* ===== Bestellung senden: Original-Katalogseiten mit der Menge in „Bestell-Menge“ (nur offene „Fehlt“-Einträge) ===== */
+const ORDX=[[386.0,441.3],[814.4,869.7]],ORDH=79.5,ORDBLUE='#1236b8',ORDFONT='-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif';
+function ordRows(oid){
+  const m=new Map();
+  for(const x of LIST.items){if(x.done||x.o!==oid||(x.t||'fehlt')!=='fehlt'||!(x.q>0))continue;
+    const e=m.get(x.k);if(e)e.q+=x.q;else m.set(x.k,{k:x.k,nr:x.nr||'',d:x.d||'',z:x.z||'',q:x.q})}
+  return [...m.values()];
+}
+function ordLists(){return LIST.orte.map(L=>({id:L.id,n:ortN(L.id),c:ordRows(L.id).length})).filter(x=>x.c>0)}
+function ordStart(){
+  if(LVW>=0){ordMake(LVW);return}
+  const ls=ordLists();
+  if(!ls.length){toast('Keine offenen „Fehlt“-Einträge zum Bestellen');return}
+  if(ls.length===1){ordMake(ls[0].id);return}
+  $('#ordl').innerHTML=ls.map(x=>`<button class="ordb" data-oid="${x.id}"><b>${esc(x.n)}</b><span>${x.c} Artikel</span></button>`).join('');
+  openOv($('#ordw'));
+}
+$('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordMake(id),80)});
+function ordImg(buf){return new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([buf],{type:'image/webp'})),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Bild'))};im.src=u})}
+function ordJpg(cv){return new Promise((ok,no)=>cv.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a)),no):no(new Error('jpg')),'image/jpeg',0.85))}
+function ordFit(ctx,s,w){s=String(s);if(ctx.measureText(s).width<=w)return s;while(s.length>1&&ctx.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+let ordBusy=false;
+async function ordMake(oid){
+  if(ordBusy)return;const rows=ordRows(oid);
+  if(!rows.length){toast('Keine offenen „Fehlt“-Einträge auf dieser Liste');return}
+  ordBusy=true;const btn=$('#lorder');if(btn){btn.disabled=true;btn.textContent='Bestellung wird erstellt …'}
+  try{
+    const byPage=new Map(),extra=[];
+    for(const r of rows){const i=idxOf(r.k);
+      if(i>=0&&IT[i][11]>0&&!IT[i][15]){const p=IT[i][11];if(!byPage.has(p))byPage.set(p,[]);byPage.get(p).push({col:IT[i][13],T:IT[i][14],q:r.q})}
+      else extra.push(r)}
+    const pages=[],P=[...byPage.keys()].sort((a,b)=>a-b),cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+    let n=0;
+    for(const p of P){n++;toast(`Bestellung wird erstellt … Seite ${n} von ${P.length}`);
+      const im=await ordImg(await part('s',p));cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0);
+      const sx=cv.width/D.pw,sy=cv.height/D.ph;
+      for(const it of byPage.get(p)){const [a,b]=ORDX[it.col?1:0],X0=a*sx,X1=b*sx,Y0=it.T*sy,Y1=(it.T+ORDH)*sy,s=String(it.q);
+        let fs=Math.round((Y1-Y0)*0.42);ctx.font=`bold ${fs}px ${ORDFONT}`;
+        while(ctx.measureText(s).width>(X1-X0)*0.86&&fs>12){fs-=2;ctx.font=`bold ${fs}px ${ORDFONT}`}
+        ctx.fillStyle=ORDBLUE;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,(X0+X1)/2,(Y0+Y1)/2+fs*0.04)}
+      pages.push({jpg:await ordJpg(cv),w:cv.width,h:cv.height})}
+    if(extra.length){const W=1241,H=1755,M=84,RH=40,per=Math.floor((H-2*M-170)/RH);
+      for(let s0=0;s0<extra.length;s0+=per){cv.width=W;cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+        let y=M+40;ctx.fillStyle='#e2001a';ctx.font=`bold 40px ${ORDFONT}`;ctx.fillText('Weitere Artikel',M,y);
+        y+=40;ctx.fillStyle='#444';ctx.font=`26px ${ORDFONT}`;ctx.fillText('Diese Artikel stehen auf keiner Katalogseite.',M,y);
+        y+=60;const C=[M,M+150,M+400,W-M-210];ctx.font=`bold 24px ${ORDFONT}`;ctx.fillStyle='#555';
+        [['Menge',C[0]],['Artikel-Nr.',C[1]],['Bezeichnung',C[2]],['Zusatz',C[3]]].forEach(([t,x])=>ctx.fillText(t,x,y));
+        y+=14;ctx.fillStyle='#999';ctx.fillRect(M,y,W-2*M,2);y+=RH;
+        for(const r of extra.slice(s0,s0+per)){ctx.fillStyle=ORDBLUE;ctx.font=`bold 28px ${ORDFONT}`;ctx.fillText(String(r.q),C[0],y);
+          ctx.fillStyle='#151515';ctx.font=`26px ${ORDFONT}`;ctx.fillText(ordFit(ctx,r.nr||'–',C[2]-C[1]-16),C[1],y);
+          ctx.fillText(ordFit(ctx,r.d,C[3]-C[2]-16),C[2],y);ctx.fillText(ordFit(ctx,r.z,W-M-C[3]),C[3],y);
+          ctx.fillStyle='#ddd';ctx.fillRect(M,y+12,W-2*M,1);y+=RH}
+        pages.push({jpg:await ordJpg(cv),w:W,h:H})}}
+    const blob=ordPdf(pages),name=`Bestellung ${ortN(oid)} ${today().replace(/\./g,'-')}.pdf`.replace(/[\\/:*?"<>|]/g,'-'),file=new File([blob],name,{type:'application/pdf'});
+    $('#toast').hidden=true;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Bestellung'});return}catch(e){if(e&&e.name==='AbortError')return}}
+    const url=URL.createObjectURL(blob);let w=null;try{w=window.open(url,'_blank')}catch(e){}
+    if(!w){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+  }catch(e){toast('Die Bestellung konnte nicht erstellt werden. Bitte Internet prüfen und nochmal versuchen.')}
+  finally{ordBusy=false;if(btn){btn.disabled=false;btn.textContent='Bestellung senden'}}
+}
+/* PDF mit einem Seitenbild (JPEG) je Seite, A4 hoch */
+function ordPdf(pages){
+  const te=new TextEncoder(),parts=[],off=[];let pos=0;
+  const put=x=>{const b=typeof x==='string'?te.encode(x):x;parts.push(b);pos+=b.length};
+  put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+  const n=pages.length,obj=(i,s)=>{off[i]=pos;put(`${i} 0 obj\n${s}\nendobj\n`)};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${pages.map((_,k)=>`${3+3*k} 0 R`).join(' ')}] /Count ${n} >>`);
+  pages.forEach((pg,k)=>{const P=3+3*k,c=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(P,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${P+2} 0 R >> >> /Contents ${P+1} 0 R >>`);
+    obj(P+1,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    off[P+2]=pos;put(`${P+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`);
+    put(pg.jpg);put('\nendstream\nendobj\n')});
+  const N=3+3*n,xr=pos;
+  put(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+$('#lorder').addEventListener('click',ordStart);
 
 $('#tscan').addEventListener('click',()=>openOv($('#scan')));
 $('#sclabel').addEventListener('click',()=>liveStart());
@@ -2662,7 +2749,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-21-1';let lastChk=0;
+const APPV='2026-12-21-2';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
