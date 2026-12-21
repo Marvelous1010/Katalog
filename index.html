@@ -248,6 +248,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
   </div>
 </div>
 <div id="ordok" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordokt"><div class="sh"><div class="shh"><h2 id="ordokt">Bestellung fertig</h2><button class="x" data-close>Schließen</button></div><p id="ordokx" class="agin"></p><button id="ordgo" class="agtry">Jetzt senden</button></div></div>
+<div id="katz" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="katzh"><div class="sh"><div class="shh"><h2 id="katzh">Neu zuordnen</h2><button class="x" data-close>Schließen</button></div><p class="agin"><span id="katzi"></span><br><b id="katzt"></b><br>Welche Zeile ist gemeint?</p><div id="katzl"></div></div></div>
 <div id="ordw" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordt"><div class="sh"><div class="shh"><h2 id="ordt">Bestellung</h2><button class="x" data-close>Schließen</button></div><p class="agin">Für welche Liste soll die Bestellung erstellt werden?</p><div id="ordl"></div></div></div>
 <div id="ag" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="agt"><div class="sh" id="agsh"></div></div>
 <div id="agtip" class="agtip" hidden role="dialog" aria-label="Hinweis zur Anleitung"><b>Neu hier?</b>Hier oben findest du die Anleitung – alle Funktionen in kurzen Schritten.<div class="r"><button id="agtno">Später</button><button id="agtgo">Ansehen</button></div></div>
@@ -574,6 +575,14 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .chip{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--line);color:var(--ink)}
 .chip.dr{background:var(--red);color:#fff}
 .chip.ue{background:#1d9b4b;color:#fff}
+.chip.kat{background:#f59e0b;color:#231400}
+.lkat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin-top:4px;font-size:12.5px;color:#b45309}
+:root[data-theme=dark] .lkat{color:#fbbf63}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lkat{color:#fbbf63}}
+.lkz{font:inherit;font-size:12.5px;font-weight:700;color:var(--red);background:var(--card);border:1.5px solid var(--red);border-radius:8px;padding:2px 9px;min-height:28px}
+.katw{background:#fff4e0;border:1px solid #f3c27a;color:#6b3f00;border-radius:12px;padding:9px 12px;margin:2px 0 10px;font-size:13.5px;line-height:1.35}
+.katw b{display:block;font-size:14.5px}
+:root[data-theme=dark] .katw{background:#2b2010;border-color:#7a5418;color:#f6d39a}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .katw{background:#2b2010;border-color:#7a5418;color:#f6d39a}}
+.katzb{min-height:62px}.katzb .kzt{display:flex;flex-direction:column;gap:2px;min-width:0}.katzb .kzt small{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .li.dr{box-shadow:inset 3px 0 0 var(--red);padding-left:6px}
 .lwho{font-size:11.5px;color:var(--mute);margin-top:2px}
 .lq{display:flex;align-items:center;gap:4px}
@@ -1232,8 +1241,8 @@ function saveList(){LS.set(LKEY,JSON.stringify(LIST));updBadge();if(typeof sySoo
 /* Schlüssel eines Artikels auf der Liste: Nummer|Bezeichnung. Steht dieselbe Nummer mit derselben Bezeichnung mehrmals im Katalog
    (z. B. einmal mit „§Mü“ und einmal ohne), kommt der Zusatz dazu – so ist jede Zeile einzeln auf der Liste und in der Bestellung.
    Ältere Einträge ohne Zusatz im Schlüssel werden über Nummer + Bezeichnung + Zusatz der richtigen Zeile zugeordnet. */
-let KIDX=null,KZIX=null,KROW=[];
-function kidx(){if(KIDX&&KROW.length===IT.length)return;KIDX=new Map();KZIX=new Map();KROW=new Array(IT.length);const cnt=new Map(),occ=new Map();
+let KIDX=null,KZIX=null,KROW=[],KNR=null;
+function kidx(){if(KIDX&&KROW.length===IT.length)return;KNR=null;KIDX=new Map();KZIX=new Map();KROW=new Array(IT.length);const cnt=new Map(),occ=new Map();
   for(const t of IT){const kk=t[0]+'|'+t[1];cnt.set(kk,(cnt.get(kk)||0)+1)}
   IT.forEach((t,i)=>{const kk=t[0]+'|'+t[1],z=t[2]||'';let k=kk;
     if(cnt.get(kk)>1){const zk=kk+'|'+z,n=(occ.get(zk)||0)+1;occ.set(zk,n);k=n>1?zk+'|#'+n:zk}
@@ -1241,12 +1250,25 @@ function kidx(){if(KIDX&&KROW.length===IT.length)return;KIDX=new Map();KZIX=new 
   IT.forEach((t,i)=>{const kk=t[0]+'|'+t[1],zk=kk+'|'+(t[2]||'');if(!KIDX.has(kk))KIDX.set(kk,i);if(!KIDX.has(zk))KIDX.set(zk,i)})}
 function keyOf(i){kidx();return KROW[i]}
 function idxOf(k){kidx();const i=KIDX.get(k);return i===undefined?-1:i}
-function idxOfX(x){if(!x)return -1;kidx();
-  if(x.k!==undefined){const i=KIDX.get(x.k);if(i!==undefined&&KROW[i]===x.k&&x.k!==IT[i][0]+'|'+IT[i][1])return i}
-  if(x.nr!==undefined&&x.d!==undefined){const i=KZIX.get(x.nr+'|'+x.d+'\u0001'+(x.z||''));if(i!==undefined)return i}
-  return idxOf(x.k)}
-function sameIt(a,b){if(a.k===b.k)return true;const i=idxOfX(a);return i>=0&&i===idxOfX(b)}
-function findL(i){const k=keyOf(i);return LIST.items.find(x=>x.o===LIST.akt&&(x.k===k||idxOfX(x)===i))}
+function knr(){kidx();if(!KNR){KNR=new Map();IT.forEach((t,i)=>{const a=KNR.get(t[0]);if(a)a.push(i);else KNR.set(t[0],[i])})}return KNR}
+/* Abgleich eines Listen-Eintrags mit dem aktuellen Katalog – nie stillschweigend auf eine andere Zeile ausweichen:
+   ok = gleiche Zeile · name = gleiche Nummer und gleicher Zusatz, nur neuer Name · variante = Nummer und Name gibt es, diesen Zusatz nicht mehr ·
+   anders = unter der Nummer steht jetzt etwas anderes · weg = Nummer nicht mehr im Katalog */
+function katRes(x){if(!x)return {i:-1,st:'weg'};kidx();
+  if(x.k!==undefined){const i=KIDX.get(x.k);if(i!==undefined&&KROW[i]===x.k&&x.k!==IT[i][0]+'|'+IT[i][1])return {i,st:'ok'}}
+  if(x.nr===undefined||x.d===undefined){const i=idxOf(x.k);return {i,st:i>=0?'ok':'weg'}}
+  {const i=KZIX.get(x.nr+'|'+x.d+'\u0001'+(x.z||''));if(i!==undefined)return {i,st:'ok'}}
+  const rows=x.nr?(knr().get(x.nr)||[]):[];if(!rows.length)return {i:-1,st:'weg'};
+  const sd=rows.filter(i=>IT[i][1]===x.d),sz=rows.filter(i=>(IT[i][2]||'')===(x.z||''));
+  if(!sd.length&&sz.length===1)return {i:sz[0],st:'name'};
+  return sd.length?{i:-1,st:'variante',alt:sd}:{i:-1,st:'anders',alt:rows}}
+function idxOfX(x){return katRes(x).i}
+function sameIt(a,b){const i=idxOfX(a),j=idxOfX(b);if(i>=0||j>=0)return i===j;return a.k===b.k&&(a.z||'')===(b.z||'')}
+function findL(i){return LIST.items.find(x=>x.o===LIST.akt&&idxOfX(x)===i)}
+/* Schlüssel für einen Eintrag in Liste o – nie gleich dem Schlüssel eines anderen Eintrags dort (z. B. eines veralteten aus dem alten Katalog) */
+function freeKey(i,o,k){k=k||keyOf(i);if(LIST.items.some(y=>y.o===o&&y.k===k&&idxOfX(y)!==i))k=IT[i][0]+'|'+IT[i][1]+'|'+(IT[i][2]||'');return k}
+function freeKeyX(x,o){const i=idxOfX(x);if(i>=0)return freeKey(i,o,x.k);return LIST.items.some(y=>y!==x&&y.o===o&&y.k===x.k)?x.k+'|'+(x.z||'')+'|~':x.k}
+const mkey=(x,i)=>i>=0?keyOf(i):'\u0002'+x.k+'|'+(x.z||'');
 const ortN=id=>{const o=ortBy(id);return o?(o.n||'Filiale'):'?'},ortK=id=>{const n=ortN(id);return n.length>12?n.split(/\s+/).map(w=>w[0]).join('').toUpperCase():n};
 const lvName=()=>LVW>=0?ortN(LVW):'Alle Filialen';
 /* Abschnitte der gewählten Ansicht: Bestellung, Holen aus anderer Filiale, Abgeben an andere Filiale */
@@ -1259,7 +1281,7 @@ function SECS(){
     for(const L of LIST.orte){if(L.id===LVW)continue;const r=open.filter(x=>x.t==='holen'&&x.von===LVW&&x.o===L.id);if(r.length)S.push({t:'ab',lab:`Abgeben an ${L.n}`,rows:r.map(x=>({...x,ro:1}))})}
   }else{
     for(const [t,lab] of TYPES){const m=new Map();
-      for(const x of open){if(ty(x)!==t)continue;const ri=idxOfX(x),mk=ri>=0?keyOf(ri):x.k;let e=m.get(mk);if(!e){e={k:mk,nr:x.nr,d:x.d,z:x.z,t,q:0,n:'',qs:new Map(),ro:1,o:-1};m.set(mk,e)}e.q+=x.q;if(x.dr)e.dr=1;e.qs.set(x.o,(e.qs.get(x.o)||0)+x.q);if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
+      for(const x of open){if(ty(x)!==t)continue;const mk=mkey(x,idxOfX(x));let e=m.get(mk);if(!e){e={k:mk,nr:x.nr,d:x.d,z:x.z,t,q:0,n:'',qs:new Map(),ro:1,o:-1};m.set(mk,e)}e.q+=x.q;if(x.dr)e.dr=1;e.qs.set(x.o,(e.qs.get(x.o)||0)+x.q);if(x.n)e.n=e.n?e.n+' / '+x.n:x.n}
       const r=[...m.values()];r.forEach(e=>e.br=LIST.orte.filter(L=>e.qs.get(L.id)).map(L=>`${ortK(L.id)} ${e.qs.get(L.id)}`).join(' · '));if(r.length)S.push({t,lab,rows:r})}
     for(const A of LIST.orte)for(const B of LIST.orte){if(A.id===B.id)continue;const r=open.filter(x=>x.t==='holen'&&x.von===A.id&&x.o===B.id);if(r.length)S.push({t:'holen',lab:`${A.n} gibt ab an ${B.n}`,rows:r.map(x=>({...x,ro:1}))})}
     const r0=open.filter(x=>x.t==='holen'&&(!ortBy(x.von)||x.von===x.o));if(r0.length)S.push({t:'holen',lab:'Aus anderer Filiale holen',rows:r0.map(x=>({...x,ro:1,br:ortK(x.o)}))});
@@ -1282,7 +1304,7 @@ function refreshAdd(i){document.querySelectorAll(`.add[data-add="${i}"]`).forEac
 let LT='fehlt',LQ=1,LVON=-1,TROPEN=false;
 function trRestore(v,id){const L=ortBy(v),e=L&&L.g&&typeof TR!=='undefined'?(TR[L.g]||[]).find(x=>x.id===id):null;if(!e)return;const c=e.c;
   const cx={k:c[0],nr:c[1],d:c[2],z:c[3]};
-  if(!LIST.items.some(x=>x.o===L.id&&sameIt(x,cx))){const src=c[8]?LIST.orte.find(o=>o.g===c[8]):null;LIST.items.push({k:c[0],nr:c[1],d:c[2],z:c[3],q:c[4],t:c[5]==='holen'&&!src?'fehlt':c[5],n:c[6],done:false,von:c[5]==='holen'&&src?src.id:undefined,dr:c[10]?1:undefined,ue:c[11]||undefined,o:L.id,ts:Date.now()})}
+  if(!LIST.items.some(x=>x.o===L.id&&sameIt(x,cx))){const src=c[8]?LIST.orte.find(o=>o.g===c[8]):null;LIST.items.push({k:freeKeyX(cx,L.id),nr:c[1],d:c[2],z:c[3],q:c[4],t:c[5]==='holen'&&!src?'fehlt':c[5],n:c[6],done:false,von:c[5]==='holen'&&src?src.id:undefined,dr:c[10]?1:undefined,ue:c[11]||undefined,o:L.id,ts:Date.now()})}
   TR[L.g]=TR[L.g].filter(x=>x.id!==id);saveList();renderList();const i=idxOfX(cx);if(i>=0)refreshAdd(i);toast('Zurückgeholt')}
 function setSeg(t,von){if(t==='holen'&&LIST.orte.length<2)t='fehlt';LT=t;if(von!==undefined||t==='holen')LVON=vonOk(von===undefined?LVON:von);document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));vonUi($('#lvon'),t,LVON)}
 function setQ(q){LQ=Math.max(1,Math.min(9999,parseInt(q,10)||1));$('#qv').value=LQ}
@@ -1295,7 +1317,7 @@ $('#ldr').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;e.dr=e.d
 $('#lue').addEventListener('click',()=>{const e=findL(CUR);if(!e)return;const me=(LIST.name||'').trim();if(!e.ue&&!me){toast('Erst deinen Namen in der Liste eintragen');return}e.ue=e.ue?undefined:me;saveList();renderList();moreUi(CUR)});
 $('#lmv').addEventListener('click',ev=>{const b=ev.target.closest('[data-mv]');if(!b)return;const i=CUR,e=findL(i),to=+b.dataset.mv;if(!e||!ortBy(to))return;
   const ex=LIST.items.find(x=>x!==e&&x.o===to&&sameIt(x,e));
-  if(ex){ex.q=(ex.done?0:ex.q)+e.q;ex.done=false;if(e.dr)ex.dr=1;if(e.n&&!ex.n)ex.n=e.n;LIST.items=LIST.items.filter(x=>x!==e)}else{e.o=to;if(e.t==='holen'&&e.von===to){e.t='fehlt';e.von=undefined}}
+  if(ex){ex.q=(ex.done?0:ex.q)+e.q;ex.done=false;if(e.dr)ex.dr=1;if(e.n&&!ex.n)ex.n=e.n;LIST.items=LIST.items.filter(x=>x!==e)}else{e.k=freeKeyX(e,to);e.o=to;if(e.t==='holen'&&e.von===to){e.t='fehlt';e.von=undefined}}
   saveList();refreshAdd(i);renderList();closeOv();toast(`Nach ${ortN(to)} verschoben`)});
 function setOrt(o){LIST.akt=o;LVW=o;saveList();
   document.querySelectorAll('.add[data-add]').forEach(b=>{const i=+b.dataset.add,e=findL(i);b.textContent=addTxt(i);b.classList.toggle('in',!!e&&!e.done)});
@@ -1310,13 +1332,13 @@ $('#qv').addEventListener('change',()=>setQ($('#qv').value));$('#qv').addEventLi
 const typTxt=(t,von)=>t==='holen'?` – holen aus ${ortN(von)}`:'';
 $('#ladd').addEventListener('click',()=>{
   const i=CUR,t=IT[i];let e=findL(i);
-  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
+  if(!e){e={k:freeKey(i,LIST.akt),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
   e.q=LQ;e.t=LT;e.von=LT==='holen'?LVON:undefined;e.done=false;e.n=$('#lnote').value.trim();
   saveList();refreshAdd(i);renderList();closeOv();toast(`${LQ} × auf der Liste ${ortN(LIST.akt)}${typTxt(LT,LVON)}`);
 });
 /* Entfernen: kurz rückgängig machbar; in gemeinsamen Listen landet es zusätzlich im Papierkorb */
 function listRemove(pred,msg){const rem=LIST.items.filter(pred);if(!rem.length)return;LIST.items=LIST.items.filter(x=>!pred(x));const fresh=()=>{saveList();renderList();rem.forEach(x=>{const i=idxOfX(x);if(i>=0)refreshAdd(i)})};fresh();
-  toastU(msg,()=>{for(const x of rem)if(!LIST.items.some(y=>y.k===x.k&&y.o===x.o))LIST.items.push(x);fresh();toast('Wieder da')})}
+  toastU(msg,()=>{for(const x of rem)if(!LIST.items.some(y=>y===x||(y.o===x.o&&(y.k===x.k||sameIt(y,x)))))LIST.items.push(x);fresh();toast('Wieder da')})}
 $('#toast').addEventListener('click',e=>{if(e.target.closest('#tundo')&&toast.u){const f=toast.u;toast.u=null;f()}});
 $('#ldel').addEventListener('click',()=>{const i=CUR,e=findL(i);closeOv();if(e)listRemove(x=>x===e,'Von der Liste genommen')});
 function renderList(){
@@ -1329,11 +1351,13 @@ function renderList(){
   $('#lsttitle').textContent='Bestell-Liste';$('#lacts').hidden=!n;$('#lclear').hidden=!LIST.items.some(x=>LVW<0||x.o===LVW);
   if(!n&&!DN.length&&!tr.length){box.innerHTML='<div class="lempty"><b>Noch nichts auf dieser Liste.</b>Bei einem Artikel auf „+ Liste“ tippen – dann taucht er hier auf.</div>';return}
   let h='';
+  {const nk=S.reduce((a,s)=>a+s.rows.filter(x=>katRes(x).st!=='ok').length,0);
+   if(nk)h=`<div class="katw"><b>Neuer Katalog (Stand ${esc(D.stand)})</b>${nk===1?'1 Eintrag hat':nk+' Einträge haben'} sich im Katalog geändert – unten orange markiert. Bitte prüfen.</div>`}
   for(const s of S){
     h+=`<h3 class="lgh${s.t==='holen'||s.t==='ab'?' um':''}">${esc(s.lab)} <span>${s.rows.length}</span></h3>`;
-    for(const x of s.rows){const i=x.o>=0?idxOfX(x):idxOf(x.k);
+    for(const x of s.rows){const ks=katRes(x),i=ks.i;
       const og=x.o>=0&&ortBy(x.o)&&ortBy(x.o).g;
-      h+=`<div class="li${x.ro?'':' ck'}${x.dr?' dr':''}" data-k="${esc(x.k)}" data-o="${x.o}"${x.ro?' data-ro="1"':''}${i>=0?` data-p="${IT[i][11]}"`:''}>${x.ro?'':'<button class="lchk" data-chk aria-label="Erledigt"></button>'}<div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.br?`<div class="lbr">${esc(x.br)}</div>`:''}${x.dr||x.ue?`<div class="chips">${x.dr?'<span class="chip dr">dringend</span>':''}${x.ue?`<span class="chip ue">übernimmt ${esc(x.ue)}</span>`:''}</div>`:''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}${og&&x.by?`<div class="lwho">${esc(x.by)} · ${tmS(x.mt)}</div>`:''}</div>${x.ro?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
+      h+=`<div class="li${x.ro?'':' ck'}${x.dr?' dr':''}" data-k="${esc(x.k)}" data-o="${x.o}"${x.ro?' data-ro="1"':''}${i>=0?` data-p="${IT[i][11]}"`:''}>${x.ro?'':'<button class="lchk" data-chk aria-label="Erledigt"></button>'}<div class="ph sm" style="${i>=0?phStyle(i):''}"></div><div class="lib"><div class="lin">${esc(x.nr)}${x.z?` <span class="zu">${esc(x.z)}</span>`:''}</div><div class="lid">${escw(x.d)}</div>${x.br?`<div class="lbr">${esc(x.br)}</div>`:''}${x.dr||x.ue?`<div class="chips">${x.dr?'<span class="chip dr">dringend</span>':''}${x.ue?`<span class="chip ue">übernimmt ${esc(x.ue)}</span>`:''}</div>`:''}${ks.st!=='ok'?katHtml(x,ks):''}${x.n?`<div class="lno">${esc(x.n)}</div>`:''}${og&&x.by?`<div class="lwho">${esc(x.by)} · ${tmS(x.mt)}</div>`:''}</div>${x.ro?`<div class="lsum">${x.q}</div>`:`<div class="lq"><button data-q="-1" aria-label="Weniger">−</button><span>${x.q}</span><button data-q="1" aria-label="Mehr">+</button></div>`}</div>`}
   }
   if(!n)h='<div class="lempty"><b>Alles erledigt ✓</b></div>';
   if(DN.length){h+=`<h3 class="lgh">Erledigt <span>${DN.length}</span><button id="lrmdone" class="lrm">Erledigte entfernen</button></h3>`;
@@ -1348,6 +1372,7 @@ $('#litems').addEventListener('click',e=>{
   if(e.target.closest('#ltrt')){TROPEN=!TROPEN;renderList();return}
   if(e.target.closest('#ltrclr')){const b=e.target.closest('#ltrclr');if(b.dataset.c){syTrashClear(ortBy(LVW).g)}else{b.dataset.c=1;b.textContent='Wirklich?'}return}
   {const tb=e.target.closest('[data-trb]');if(tb){trRestore(LVW,tb.dataset.trb);return}}
+  {const kz=e.target.closest('[data-kz]');if(kz){const rw=kz.closest('.li'),x=rw&&LIST.items.find(y=>y.k===rw.dataset.k&&y.o===+rw.dataset.o);if(x)katZu(x);return}}
   const row=e.target.closest('.li');if(!row)return;const k=row.dataset.k,ro=+row.dataset.o,x=LIST.items.find(y=>y.k===k&&y.o===ro),i=x?idxOfX(x):idxOf(k);
   if(row.dataset.ro){if(i>=0&&e.target.closest('.ph'))openZoom(i);return}
   if(!x)return;
@@ -1359,6 +1384,22 @@ $('#litems').addEventListener('click',e=>{
   if(i>=0){if(LIST.akt!==ro)setOrt(ro);openDetail(i,true)}
 });
 $('#ltabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;if(v>=0)setOrt(v);else{LVW=-1;renderList()}});
+/* Neuer Katalog: Einträge, die nicht mehr genau passen, markieren und neu zuordnen lassen */
+const KATL={name:'Neuer Name im Katalog',variante:'Variante nicht mehr im Katalog',anders:'Nummer jetzt anderer Artikel',weg:'Nicht mehr im Katalog'};
+function katInfo(ks){return ks.st==='name'?'jetzt: '+IT[ks.i][1]:ks.st==='variante'?'im Katalog jetzt: '+ks.alt.map(i=>IT[i][2]||'ohne Zusatz').join(' · '):ks.st==='anders'?'unter der Nummer jetzt: '+IT[ks.alt[0]][1]+(ks.alt.length>1?' …':''):'Katalog Stand '+D.stand}
+function katHtml(x,ks){return `<div class="lkat"><span class="chip kat">${KATL[ks.st]}</span><span>${esc(katInfo(ks))}</span>${!x.ro&&ks.st!=='weg'?`<button class="lkz" data-kz>${ks.st==='name'?'Übernehmen':'Neu zuordnen'}</button>`:''}</div>`}
+function katTxt(x){const ks=katRes(x);return ks.st==='ok'?'':ks.st==='name'?` [neuer Name im Katalog: ${IT[ks.i][1]}]`:` [${KATL[ks.st]}]`}
+function katRelink(x,i){const t=IT[i],o=x.o;let e=LIST.items.find(y=>y!==x&&y.o===o&&!y.done&&idxOfX(y)===i);
+  if(e){e.q+=x.q;if(x.dr)e.dr=1;if(x.n&&!e.n)e.n=x.n}
+  else{e={k:freeKey(i,o),nr:t[0],d:t[1],z:t[2],q:x.q,t:x.t||'fehlt',n:x.n||'',o,ts:Date.now()};if(x.dr)e.dr=1;if(x.ue)e.ue=x.ue;if(x.t==='holen')e.von=x.von;LIST.items.push(e)}
+  LIST.items=LIST.items.filter(y=>y!==x);saveList();renderList();refreshAdd(i);toast('Neu zugeordnet: '+t[1]+(t[2]?' ('+t[2]+')':''))}
+let KZX=null;
+function katZu(x){const ks=katRes(x);if(ks.st==='name'){katRelink(x,ks.i);return}if(!ks.alt||!ks.alt.length)return;KZX=x;
+  $('#katzi').textContent=ks.st==='variante'?'Diese Variante gibt es im aktuellen Katalog so nicht mehr:':'Unter dieser Nummer steht im aktuellen Katalog ein anderer Artikel:';
+  $('#katzt').textContent=`${x.nr} ${x.d}${x.z?' ('+x.z+')':''}`;
+  $('#katzl').innerHTML=ks.alt.map(i=>{const t=IT[i];return `<button class="ordb katzb" data-kzi="${i}"><span class="kzt"><b>${esc(t[2]||'ohne Zusatz')}</b><small>${escw(t[1])}</small></span><span>${t[6]?esc(t[6])+' € · ':''}S. ${t[11]}</span></button>`}).join('');
+  openOv($('#katz'))}
+$('#katzl').addEventListener('click',e=>{const b=e.target.closest('[data-kzi]');if(!b||!KZX)return;const x=KZX;KZX=null;closeOv();katRelink(x,+b.dataset.kzi)});
 /* Filialen anlegen, umbenennen, löschen */
 let odel=[-1,0];
 function orteBox(){const bx=$('#lrenbox');if(bx.hidden)return;const act=document.activeElement;if(act&&act.closest&&act.closest('#lrenbox')&&act.tagName==='INPUT')return;
@@ -1378,7 +1419,7 @@ function listText(){
   const S=SECS();let t=`Bestell-Liste ${lvName()} – ${today()}`;
   if(LIST.name)t+=`\nvon ${LIST.name}`;
   for(const s of S){t+=`\n\n${s.lab.toUpperCase()} (${s.rows.length})`;
-    for(const x of s.rows)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${x.br?' ['+x.br+']':''}${x.dr?' [DRINGEND]':''}${x.ue?' [übernimmt '+x.ue+']':''}${x.n?' – '+x.n:''}`}
+    for(const x of s.rows)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${katTxt(x)}${x.br?' ['+x.br+']':''}${x.dr?' [DRINGEND]':''}${x.ue?' [übernimmt '+x.ue+']':''}${x.n?' – '+x.n:''}`}
   return t+`\n\n${secN(S)} Artikel · Katalog Stand ${D.stand}`;
 }
 function listPdf(){
@@ -1763,7 +1804,7 @@ $('#cpygo').addEventListener('click',()=>{
   if(CP.mode==='rep')LIST.items=LIST.items.filter(x=>x.o!==T.id);
   let neu=0,gl=0;for(const x of rows){const ex=LIST.items.find(y=>y.o===T.id&&sameIt(y,x));
     if(ex){gl++;ex.q=ex.done?x.q:CP.dup==='sum'?ex.q+x.q:CP.dup==='src'?x.q:Math.max(ex.q,x.q);ex.done=false;if(x.dr)ex.dr=1;if(x.n&&!ex.n)ex.n=x.n}
-    else{neu++;const c={k:x.k,nr:x.nr,d:x.d,z:x.z,q:x.q,t:x.t||'fehlt',n:x.n||'',dr:x.dr,o:T.id,ts:Date.now()};if(c.t==='holen'){if(ortBy(x.von)&&x.von!==T.id)c.von=x.von;else c.t='fehlt'}LIST.items.push(c)}}
+    else{neu++;const c={k:freeKeyX(x,T.id),nr:x.nr,d:x.d,z:x.z,q:x.q,t:x.t||'fehlt',n:x.n||'',dr:x.dr,o:T.id,ts:Date.now()};if(c.t==='holen'){if(ortBy(x.von)&&x.von!==T.id)c.von=x.von;else c.t='fehlt'}LIST.items.push(c)}}
   closeOv();setOrt(T.id);toast(`${neu} neu${gl?', '+gl+' angepasst':''} in „${T.n}“`)});
 /* Eigene Artikel: selbst angelegte Artikel, die nicht im Katalog stehen – in Suche, Scan und Listen wie Katalog-Artikel */
 const EAKEY='katalog-eigene-1',EANOPH='url(data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60"><rect width="80" height="60" fill="#eee"/><path d="M28 22h24v16H28z" fill="none" stroke="#aaa" stroke-width="2"/><circle cx="40" cy="30" r="4.500" fill="none" stroke="#aaa" stroke-width="2"/></svg>').replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+')';
@@ -1817,11 +1858,11 @@ $('#easave').addEventListener('click',()=>{
   const v={};document.querySelectorAll('#eaflds input').forEach(el=>v[el.dataset.f]=el.value.trim());
   if(!v.d){toast('Bitte eine Bezeichnung eintragen');$('#eaflds input[data-f="d"]').focus();return}
   if(v.nr&&IT.slice(0,N0).some(t=>t[0]===v.nr)&&!confirmNr(v.nr))return;
-  let a=EAE?eaBy(EAE):null;const old=a?a.nr+'|'+a.d:null;
+  let a=EAE?eaBy(EAE):null;const old=a?a.nr+'|'+a.d:null,oldz=a?a.z:null;
   if(!a){a={id:rid(14),own:SY.uid,by:(LIST.name||'').trim()};EA.items.push(a)}
   const phNew=(a.ph||'')!==EAPH;Object.assign(a,v,{ph:EAPH,sh:EASH,ts:Date.now(),dirty:1});if(phNew){a.pv=Date.now();a.phd=1}
   /* steht der Artikel schon auf Listen, dort Nummer und Bezeichnung mitziehen */
-  if(old&&old!==a.nr+'|'+a.d)LIST.items.forEach(x=>{if(x.k===old||(x.k||'').startsWith(old+'|')){x.k=a.nr+'|'+a.d;x.nr=a.nr;x.d=a.d;x.z=a.z}});
+  if(old&&(old!==a.nr+'|'+a.d||(oldz||'')!==(a.z||'')))LIST.items.forEach(x=>{if(x.k===old||(x.k||'').startsWith(old+'|')){x.k=a.nr+'|'+a.d;x.nr=a.nr;x.d=a.d;x.z=a.z}});
   if(!eaSave())return;eaApply();saveList();closeOv();if(!$('#det').hidden)closeOv();toast(EAE?'Gespeichert':'Eigener Artikel angelegt');
   const i=eaIdx(a.id);if(i>=0&&!EAE)openDetail(i,true)});
 function confirmNr(nr){if(confirmNr.t===nr)return true;confirmNr.t=nr;toast('Diese Nummer gibt es schon im Katalog – zum Trotzdem-Speichern noch einmal tippen');return false}
@@ -2374,7 +2415,7 @@ function lkAddUi(){if(LKA.t==='holen'&&LIST.orte.length<2)LKA.t='fehlt';if(LKA.t
   lkEl('lkrows').innerHTML=LKA.rows.map((x,k)=>{const t=IT[x.i],e=findL(x.i);return `<div class="lkar${x.q?'':' off'}"><div class="tx"><b>${escw(t[1])}</b><small>${esc(t[0])}${t[2]?' · '+esc(t[2]):''}${e&&!e.done?' · schon '+e.q+' auf der Liste':''}</small></div><div class="qs"><button data-k="${k}" data-d="-1" aria-label="Weniger">−</button><b>${x.q}</b><button data-k="${k}" data-d="1" aria-label="Mehr">+</button></div></div>`}).join('');
   const n=LKA.rows.filter(x=>x.q).length;lkEl('lkgo').textContent=n?`${n} ${n===1?'Artikel':'Artikel'} auf die Liste ${ortN(LIST.akt)}`:'Nichts ausgewählt';lkEl('lkgo').disabled=!n}
 function lkAddGo(){const rows=LKA.rows.filter(x=>x.q);if(!rows.length)return;const before=JSON.stringify(LIST.items),note=lkEl('lknote').value.trim();
-  for(const x of rows){const i=x.i,t=IT[i];let e=findL(i);if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now(),q:0};LIST.items.push(e)}
+  for(const x of rows){const i=x.i,t=IT[i];let e=findL(i);if(!e){e={k:freeKey(i,LIST.akt),nr:t[0],d:t[1],z:t[2],o:LIST.akt,ts:Date.now(),q:0};LIST.items.push(e)}
     if(e.done){e.done=false;e.q=0}e.q=(e.q||0)+x.q;e.t=LKA.t;e.von=LKA.t==='holen'?LKA.von:undefined;if(note&&!(e.n||'').includes(note))e.n=(e.n?e.n+' / '+note:note).slice(0,120)}
   saveList();rows.forEach(x=>refreshAdd(x.i));renderList();closeOv();
   toastU(`${rows.length} Artikel auf der Liste ${ortN(LIST.akt)}${typTxt(LKA.t,LKA.von)}`,()=>{LIST.items=JSON.parse(before);saveList();rows.forEach(x=>refreshAdd(x.i));renderList();toast('Wieder wie vorher')},'Rückgängig')}
@@ -2455,6 +2496,7 @@ const AGCH=[
    ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
    ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
    ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. Auch ${agP('Teilen')} hängt diese Seiten immer mit an.`],
+   ['Neuer Katalog',`Kommt ein neuer Katalog, gleicht die App alle Listen damit ab. Was sich geändert hat, ist orange markiert: ${agP('Übernehmen')} übernimmt einen neuen Namen, ${agP('Neu zuordnen')} wählt die passende Zeile, wenn es eine Variante nicht mehr gibt. Was nicht mehr im Katalog steht, kommt in der Bestellung mit Hinweis auf die Extra-Seite.`],
    ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text (mit den Katalogseiten), ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
    go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
  {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
@@ -2555,7 +2597,7 @@ const ORDC=new Map();let ordBusy=false,ordWarmT=0,ordJob=Promise.resolve();
 function ordRows(oid){
   const m=new Map();
   for(const x of LIST.items){if(x.done||x.o!==oid||(x.t||'fehlt')!=='fehlt'||!(x.q>0))continue;
-    const i=idxOfX(x),mk=i>=0?keyOf(i):x.k,e=m.get(mk);if(e)e.q+=x.q;else m.set(mk,{k:mk,i,nr:x.nr||'',d:x.d||'',z:x.z||'',q:x.q})}
+    const ks=katRes(x),i=ks.i,mk=mkey(x,i),e=m.get(mk);if(e)e.q+=x.q;else m.set(mk,{k:mk,i,st:ks.st,nr:x.nr||'',d:x.d||'',z:x.z||'',q:x.q})}
   return [...m.values()];
 }
 const ordSig=rows=>rows.map(r=>r.k+'='+r.q).join('|');
@@ -2585,17 +2627,20 @@ async function ordBuild1(oid,quiet){
       while(ctx.measureText(s).width>(X1-X0)*0.86&&fs>12){fs-=2;ctx.font=`bold ${fs}px ${ORDFONT}`}
       ctx.fillStyle=ORDBLUE;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,(X0+X1)/2,(Y0+Y1)/2+fs*0.04)}
     pages.push({jpg:await ordJpg(cv),w:cv.width,h:cv.height})}
-  if(extra.length){const W=1241,H=1755,M=84,RH=40,per=Math.floor((H-2*M-170)/RH);
-    for(let s0=0;s0<extra.length;s0+=per){cv.width=W;cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  if(extra.length){const W=1241,H=1755,M=84,RH=40,NOTE={variante:'Diese Variante steht so nicht mehr im aktuellen Katalog',anders:'Unter der Nummer steht im aktuellen Katalog ein anderer Artikel',weg:'Steht nicht mehr im aktuellen Katalog'};let k0=0;
+    while(k0<extra.length){cv.width=W;cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textAlign='left';ctx.textBaseline='alphabetic';
       let y=M+40;ctx.fillStyle='#e2001a';ctx.font=`bold 40px ${ORDFONT}`;ctx.fillText('Weitere Artikel',M,y);
-      y+=40;ctx.fillStyle='#444';ctx.font=`26px ${ORDFONT}`;ctx.fillText('Diese Artikel stehen auf keiner Katalogseite.',M,y);
+      y+=40;ctx.fillStyle='#444';ctx.font=`26px ${ORDFONT}`;ctx.fillText(`Diese Artikel stehen auf keiner Seite des Katalogs vom ${D.stand}.`,M,y);
       y+=60;const C=[M,M+150,M+400,W-M-210];ctx.font=`bold 24px ${ORDFONT}`;ctx.fillStyle='#555';
       [['Menge',C[0]],['Artikel-Nr.',C[1]],['Bezeichnung',C[2]],['Zusatz',C[3]]].forEach(([t,x])=>ctx.fillText(t,x,y));
       y+=14;ctx.fillStyle='#999';ctx.fillRect(M,y,W-2*M,2);y+=RH;
-      for(const r of extra.slice(s0,s0+per)){ctx.fillStyle=ORDBLUE;ctx.font=`bold 28px ${ORDFONT}`;ctx.fillText(String(r.q),C[0],y);
+      const k1=k0;
+      while(k0<extra.length){const r=extra[k0],nt=NOTE[r.st]||'',rh=RH+(nt?32:0);if(y+rh>H-M&&k0>k1)break;
+        ctx.fillStyle=ORDBLUE;ctx.font=`bold 28px ${ORDFONT}`;ctx.fillText(String(r.q),C[0],y);
         ctx.fillStyle='#151515';ctx.font=`26px ${ORDFONT}`;ctx.fillText(ordFit(ctx,r.nr||'–',C[2]-C[1]-16),C[1],y);
         ctx.fillText(ordFit(ctx,r.d,C[3]-C[2]-16),C[2],y);ctx.fillText(ordFit(ctx,r.z,W-M-C[3]),C[3],y);
-        ctx.fillStyle='#ddd';ctx.fillRect(M,y+12,W-2*M,1);y+=RH}
+        if(nt){ctx.fillStyle='#c25400';ctx.font=`bold 22px ${ORDFONT}`;ctx.fillText('⚠ '+nt,C[1],y+32)}
+        ctx.fillStyle='#ddd';ctx.fillRect(M,y+12+(nt?32:0),W-2*M,1);y+=rh;k0++}
       pages.push({jpg:await ordJpg(cv),w:W,h:H})}}
   const name=`Bestellung ${ortN(oid)} ${today().replace(/\./g,'-')}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
   const e={sig,file:new File([ordPdf(pages)],name,{type:'application/pdf'}),n:pages.length,c:rows.length};
@@ -2778,7 +2823,7 @@ function quickBox(idx){QI=idx;QC=-1;const bx=$('#qbox');if(!idx.length){bx.hidde
   else{sz.hidden=true;sz.innerHTML='';qPick(idx[0])}
   bx.hidden=false}
 function qAdd(){if(QC<0)return false;const i=QC,t=IT[i];let e=findL(i);
-  if(!e){e={k:keyOf(i),nr:t[0],d:t[1],z:t[2],n:'',o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
+  if(!e){e={k:freeKey(i,LIST.akt),nr:t[0],d:t[1],z:t[2],n:'',o:LIST.akt,ts:Date.now()};LIST.items.push(e)}
   e.q=QQ;e.t=QT;e.von=QT==='holen'?QVON:undefined;e.done=false;saveList();refreshAdd(i);renderList();
   document.querySelectorAll('#qsz button').forEach(b=>{if(+b.dataset.i===i)b.classList.add('in')});
   toast(`${QQ} × ${t[2]?t[2]+' ':''}auf der Liste ${ortN(LIST.akt)}${typTxt(QT,QVON)}`);return true}
@@ -2805,7 +2850,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-21-4';let lastChk=0;
+const APPV='2026-12-21-5';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
