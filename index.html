@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Katalog-App · index.html · Stand 19.12.2026 -->
+<!-- Katalog-App · index.html · Stand 21.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #
   <div class="lbox">
     <img src="icon-180.png" alt="" class="licon">
     <h1>Katalog</h1>
-    <p class="lsub">Karneval · Stand 08.12.2026</p>
+    <p class="lsub">Karneval · Stand 21.12.2026</p>
     <div id="linst" class="linst" hidden>
       <b>Erst als App aufs iPhone holen</b>
       <ol><li>Unten auf <b>Teilen</b> tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Die App <b>„Katalog“</b> öffnen und dort einmal das Passwort eingeben – danach nie wieder</li></ol>
@@ -678,7 +678,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 
 <script>
 {
-const BUILD='20261208-1823',EXT='bin';
+const BUILD='20261221-1140',EXT='bin';
 const KEYNAME='katalog-schluessel-1';
 const $=s=>document.querySelector(s);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -692,7 +692,7 @@ const fmt=n=>n.toLocaleString('de-DE');
 let KEY=null,KJ=null,D=null,IT=[],HAY=[],BYPAGE={},ROWS={},LABEL={},RES=[],shown=0,HL=null,listY=0;
 
 async function get(path,opt){let r;try{r=await fetch(path+'?v='+BUILD,opt)}catch(e){r=null}if(!r||!r.ok)r=await fetch(path,opt);if(!r.ok)throw new Error(path+' '+r.status);return r}
-const KEYINFO={"v": 1, "salt": "nEwAy0YaNK9JykMIkUfurQ==", "iter": 310000, "check": "kVHOEo7rAaQTVCzIUCqtnhgR+T91vLCllTgs3ivBiGeBsZN2OPg="},PDFINFO={"name": "Katalog_Karneval_MKT.pdf", "size": 86620649, "enc": 86620901, "parts": 9, "pages": 164};
+const KEYINFO={"v": 1, "salt": "nEwAy0YaNK9JykMIkUfurQ==", "iter": 310000, "check": "0rPBBN9I8ZjtKNoaFRW0WT1Rq73/o+OzRMb4nErdhQ+1lmcRDW0="},PDFINFO={"name": "Katalog_Karneval_MKT_21_12_2026.pdf", "size": 82411351, "enc": 82411603, "parts": 9, "pages": 149};
 async function keyJson(){return KEYINFO}
 async function aes(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt'])}
 async function checkKey(raw){const k=await aes(raw);const kj=await keyJson();const c=b64d(kj.check);try{await crypto.subtle.decrypt({name:'AES-GCM',iv:c.subarray(0,12)},k,c.subarray(12));return k}catch(e){return null}}
@@ -1087,7 +1087,7 @@ addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.
 $('#dorig').addEventListener('click',()=>{const i=CUR;if(IT[i][15]){const ea=eaBy(IT[i][15]);if(ea&&ea.own!==SY.uid){const b=$('#dorig');if(b.dataset.c!==ea.id){b.dataset.c=ea.id;b.textContent='Wirklich für alle löschen?';setTimeout(()=>{if(b.dataset.c===ea.id){b.dataset.c='';if(CUR===i&&!$('#det').hidden)b.textContent='Artikel löschen'}},4000);return}b.dataset.c='';eaDelete(ea.id);return}eaEdit(IT[i][15]);return}openViewer(IT[i][11],i)});
 $('#dbig').addEventListener('click',()=>{if(CUR>=0)openZoom(CUR)});
 /* Foto groß: erst das kleine Bild, dann das Originalfoto (640 × 480) nachladen */
-const HINFO={"per": 4, "n": 41, "size": 54410468},HCH=new Map();let ZURL=null,ztok=0;
+const HINFO={"per": 4, "n": 38, "size": 52247081},HCH=new Map();let ZURL=null,ztok=0;
 function hiChunk(n){
   if(HCH.has(n)){const v=HCH.get(n);HCH.delete(n);HCH.set(n,v);return v}
   const p=getBin(`h${n}.${EXT}`).then(buf=>{const u=new Uint8Array(buf),hl=new DataView(buf).getUint32(0,true);return{u,hdr:JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),base:4+hl}});
@@ -2662,7 +2662,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-19-4';let lastChk=0;
+const APPV='2026-12-21-1';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
