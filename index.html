@@ -609,6 +609,14 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .sbig b{display:block;font-size:18px;color:var(--rt)}
 .sbig span{display:block;color:var(--mute);font-size:14px;margin-top:3px}
 #phtitle,#phsub,#qean,#qbt,#toast{overflow-wrap:anywhere}.phead>div{min-width:0;flex:1}
+.sdisc{background:#eaf3ff;border:1px solid #9cc3f5;color:#0b3a75;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.4}
+:root[data-theme=dark] .sdisc{background:#0f2440;border-color:#2c5a96;color:#cfe3ff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sdisc{background:#0f2440;border-color:#2c5a96;color:#cfe3ff}}
+.dgr{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 10px}.dgr:first-child{border-top:0}
+.dgr b{display:flex;gap:7px;align-items:center;font-size:14.5px;font-weight:650}.dgr>span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgt{font-style:normal;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;background:#475569;margin-left:auto;white-space:nowrap}.dgt.v{background:#6d28d9}
+.dgi{width:100%;max-height:280px;object-fit:contain;background:#000;border-radius:12px;display:block;margin:4px 0 14px}
+.dglw{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14.5px;margin:0 0 4px}.dglw i{font-style:normal;color:var(--mute)}.dglw b{font-weight:650;word-break:break-word}
+.dgh{font-size:14px;margin:14px 0 6px}.dgp{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(127,127,127,.1);border-radius:10px;padding:10px 12px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .phead{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
 .phead img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#eee}
 .phead div{flex:1;font-size:14px;color:var(--mute)}
@@ -637,6 +645,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 <div id="scan" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="scantitle">
   <div class="sh">
     <div class="shh"><h2 id="scantitle">Scannen</h2><button class="x" data-close>Schließen</button></div>
+    <p id="sdisc" class="sdisc" hidden>Klappt ein Scan nicht, wird das zur Verbesserung der App an den Admin gesendet.</p>
     <button id="sciph" class="sbig"><b>Etikett mit iPhone lesen<i class="nb" id="sciphn">NEU</i></b><span>Apples Texterkennung – liest auch kleine, schräge oder schlecht beleuchtete Nummern</span></button>
     <button id="sclabel" class="sbig"><b>Etikett scannen (schnell)</b><span>Kamera aufs Etikett halten – die App liest Nummer und Strichcode</span></button>
     <button id="sclabelf" class="slink">Etikett lieber mit Foto scannen</button>
@@ -661,6 +670,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <div id="admbox"></div>
   </div>
 </div>
+<div id="admdet" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="admdett"><div class="sh"><div class="shh"><h2 id="admdett">Meldung</h2><button class="x" data-close>Schließen</button></div><div id="admdetb"></div></div></div>
 <div id="nm" class="nm" hidden role="dialog" aria-modal="true" aria-labelledby="nmt"><div><h2 id="nmt">Wie heißt du?</h2><p>Dein Name steht an deinen Einträgen, und Kollegen finden dich damit zum Teilen von Listen.</p><input id="nmi" maxlength="40" placeholder="Vorname oder Vor- und Nachname" autocomplete="name" enterkeyhint="done"><button id="nmb">Weiter</button></div></div>
 <div id="cpy" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="cpyt">
   <div class="sh">
@@ -900,7 +910,7 @@ function search(){
   let kvn=0;if(KV){const r=RES.filter(inKv);kvn=RES.length-r.length;RES=r;if(nh&&nh.exact)SINFO=r.length===1?'Artikel gefunden':`${fmt(r.length)} Artikel mit dieser Nummer`;if(!r.length)SINFO='0 Treffer'}
   shown=0;$('#reslist').innerHTML='';window.scrollTo(0,0);
   if(!RES.length&&kvn){const k=D.kats.find(x=>x.id===KV);$('#reslist').innerHTML=`<div class="none"><b>Nichts im Katalog „${esc(k.n)}“</b>In den anderen Katalogen gibt es ${kvn===1?'1 Treffer':fmt(kvn)+' Treffer'}.<button class="sug" data-kvall>In allen Katalogen zeigen</button></div>`;$('#reslist [data-kvall]').onclick=()=>setKat('');info();return}
-  if(!RES.length)gapSearch(q);
+  if(!RES.length)gapSearch(q);else if(typeof diagSrchHit==='function')diagSrchHit($('#q').value.trim());
   if(!RES.length){$('#reslist').innerHTML=nh?`<div class="none"><b>Keine Artikel-Nr. ${esc(nh.nums[0])} im Katalog</b>Nummer prüfen oder nur die ersten Ziffern eingeben.</div>`:`<div class="none"><b>Nichts gefunden für „${esc(q.trim())}“</b>Teile reichen, z. B. „herz“, „perücke“ oder die ersten Ziffern der Artikel-Nr.</div>`;
     if(sugq){const b=document.createElement('button');b.className='sug';b.textContent='Meintest du „'+sugq+'“?';b.onclick=()=>{$('#q').value=sugq;clearTimeout(qt);search()};$('#reslist .none').appendChild(b)}}
   if(kh&&RES.length){const d=document.createElement('div');d.className='khint';d.innerHTML='<span>Kölsch: '+esc(kh.from)+'</span>';const b=document.createElement('button');b.textContent=kh.q+' zeigen';
@@ -2087,7 +2097,7 @@ setInterval(()=>{if(D&&SK&&document.visibilityState==='visible'){syConnect();syS
 
 /* Admin-Bereich: nur für das Gerät mit dem Admin-Schlüssel. Meldungen der Geräte sind an den Admin-Schlüssel versiegelt. */
 const ADMINPK='eyJlIjoiQkwwdFVsQ3pqU19WSzd5SEJQckJlRkNHV2lfQm92VTVMT0ZVb0pkVnVrdDZRLVVfQ3dJTmMxSUZSdS04RHlSRWZGSE44bFFfd0luTkc4LUZ5dS1DNXVrIiwicyI6IkJDSlh4SUt5d2RBcEVTckdEX1ZGUGhqVHItTGRBWlRrV1l4dEU3NGxhRWJ6UjlZanZQNElqc3prU3hQN3ByYldRNFc0TDFTUGJkVGhyUnFfV2w5dTRrcyJ9',ADMKEY='katalog-admin-1',LOCKKEY='katalog-lock-1';
-let ADM=null,APK=null,PUBP='',LOCK=null,admCache={st:{},g:{}};
+let ADM=null,APK=null,PUBP='',LOCK=null,admCache={st:{},g:{},d:{}};let diagFilter='';
 try{LOCK=JSON.parse(LS.get(LOCKKEY)||'null')}catch(e){}
 const ub64=s=>b64d(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
 const hasAdm=()=>ADMINPK&&!ADMINPK.startsWith('__');
@@ -2135,7 +2145,33 @@ const prOn=u=>Date.now()-(PR[u]||0)<130000;
 function prAgo(u){const t=PR[u];if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<60)return 'vor '+Math.max(m,2)+' Min.';if(m<1440)return 'vor '+Math.round(m/60)+' Std.';const d=new Date(t);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'. '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 setInterval(async()=>{if(!$('#adm').hidden&&isAdm()&&document.visibilityState==='visible'){await prLoad();admRender()}},30000);
 async function gapLog(t,q){if(!hasAdm()||!SK||!q||gapN>=30||gapLast===t+q)return;gapLast=t+q;gapN++;try{const s=await seal({t,q,n:syMe(),ts:Date.now()});if(s)await syPut('/a/g/'+rid(12),s)}catch(e){}}
-function gapSearch(q){clearTimeout(gapT);q=q.trim();if(q.length<3)return;gapT=setTimeout(()=>{if($('#q').value.trim()===q&&!$('#res').hidden&&!RES.length&&!PMODE)gapLog('suche',q)},2500)}
+function gapSearch(q){clearTimeout(gapT);q=q.trim();if(q.length<3)return;gapT=setTimeout(()=>{if($('#q').value.trim()===q&&!$('#res').hidden&&!RES.length&&!PMODE){gapLog('suche',q);diagSrch(q)}},2500)}
+/* „Hat nicht geklappt“: fehlgeschlagene Scans und Suchen gehen zur Verbesserung an den Admin – an den Admin-Schlüssel versiegelt, nach 7 Tagen gelöscht, Versand im Hintergrund (auch offline, dann später). */
+function diagDev(){const u=navigator.userAgent;let dev='Handy',os='';
+  if(isIOS()){dev=/ipad/i.test(u)?'iPad':'iPhone';const m=u.match(/OS (\d+)[._](\d+)/);if(m)os='iOS '+m[1]+'.'+m[2]}
+  else if(/android/i.test(u)){dev='Android';const m=u.match(/Android (\d+(?:\.\d+)?)/);if(m)os='Android '+m[1]}
+  else if(/windows/i.test(u))dev='Windows';else if(/macintosh|mac os/i.test(u))dev='Mac';
+  return {dev,os}}
+function diagShot(src,sw,sh){try{const k=Math.min(1,560/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.55)}catch(e){return ''}}
+let DQ=[];try{DQ=JSON.parse(LS.get('katalog-diag-q')||'[]')}catch(e){}
+let diagMem={},diagBusy=false;
+const diagSaveQ=()=>{try{LS.set('katalog-diag-q',JSON.stringify(DQ))}catch(e){}};
+async function diagFlush(){if(diagBusy||!DQ.length||!hasAdm()||!navigator.onLine)return;diagBusy=true;
+  try{while(DQ.length){const e=DQ[0],sl=await seal(e.o);if(sl)await syPut('/a/d/'+e.id,sl);DQ.shift();diagSaveQ()}}catch(e){}diagBusy=false}
+function diagLog(o,id){if(!hasAdm())return '';id=id||rid(12);diagMem[id]=Object.assign(diagMem[id]||{},o);DQ=DQ.filter(e=>e.id!==id);DQ.push({id,o:diagMem[id]});if(DQ.length>50)DQ=DQ.slice(-50);diagSaveQ();diagFlush();return id}
+setInterval(diagFlush,15000);addEventListener('online',diagFlush);setTimeout(diagFlush,3000);
+let diagSId='',diagST=0;
+function diagSrch(q){const g=diagDev();diagST=Date.now();diagSId=diagLog({k:'suche',read:q,cause:'nichts gefunden',after:'',dev:g.dev,os:g.os,n:syMe(),ts:Date.now()})}
+function diagSrchHit(q){if(diagSId&&Date.now()-diagST<60000){diagLog({after:'beim nächsten Versuch gefunden'+(q?': \u201e'+q+'\u201c':'')},diagSId);diagSId=''}}
+function admDetail(o){const f=(l,v)=>v?`<i>${esc(l)}</i><b>${esc(String(v))}</b>`:'';
+  const womit=o.k==='suche'?'Suche':(o.src==='live'?'Live-Scan'+(o.dur?', '+o.dur+' s':''):o.src==='iphone'?'Etikett mit iPhone':'Etikett-Foto');
+  $('#admdetb').innerHTML=(o.img?`<img class="dgi" src="${o.img}" alt="">`:'')+'<div class="dglw">'+
+    f('Wer',o.n||'(ohne Namen)')+f('Wann',new Date(o.ts).toLocaleString('de-DE'))+f('Womit',womit)+f('Handy',[o.dev,o.os].filter(Boolean).join(', '))+
+    f(o.k==='suche'?'Gesucht':'Gelesen',o.read)+f('Ursache',o.cause)+f('Danach',o.after)+'</div>'+
+    (o.log&&o.log.length?`<h3 class="dgh">Ablauf</h3><div class="dgp">${o.log.map(esc).join('\n')}</div>`:'')+
+    `<div class="acts"><button id="admdcopy">Text kopieren</button><button data-ddel="${esc(o.id)}">Löschen</button></div>`;
+  $('#admdet').dataset.txt=`Katalog-App \u2013 ${womit}\nWer: ${o.n||'?'}\nWann: ${new Date(o.ts).toLocaleString('de-DE')}\nHandy: ${[o.dev,o.os].filter(Boolean).join(', ')}\n${o.k==='suche'?'Gesucht':'Gelesen'}: ${o.read||'-'}\nUrsache: ${o.cause||'-'}\nDanach: ${o.after||'-'}`+(o.log&&o.log.length?'\nAblauf:\n'+o.log.join('\n'):'');
+  openOv($('#admdet'))}
 /* Hinweis des Admins an alle: einmal anzeigen */
 async function msgCheck(){const m=CL&&CL.msg;if(!m||!m.d||!m.sig||!$('#nm').hidden)return;try{const d=JSON.parse(m.d);if(!d.t||(SY.seen||[]).includes(d.id)||isAdm())return;if(!await admVerify(m.d,m.sig))return;
     const o=await syDec(d.t);if(!o)return;SY.seen=(SY.seen||[]).concat(d.id).slice(-20);sySave();$('#msgt').textContent=o.t;$('#msg').hidden=false}catch(e){}}
@@ -2198,12 +2234,27 @@ async function admRender(){
     return `<div class="admr l"><b>${esc(x.m.n||'Liste')}</b><span>von <i>${esc(nmU(x.m.own))}</i> · ${esc(mit)}</span><span>${x.n} Artikel${wer?' · zuletzt bearbeitet von '+esc(wer):''}${x.last?' · '+tmS(x.last):''}</span><button data-ajoin="${x.bid}"${syMine(x.m)?' disabled':''}>${syMine(x.m)?'bei dir':'anzeigen'}</button><button data-adel="${x.bid}" aria-label="Liste löschen">✕</button></div>`}).join('')+'</div>':'<p class="foot">Keine.</p>');
   const ea=[];for(const id in (CL.e||{})){const r=await syDec(CL.e[id]);if(r&&!r.del&&r.a)ea.push(r.a)}
   h+=`<div class="admh">Geteilte eigene Artikel <span>${ea.length}</span></div>`+(ea.length?'<div class="admt">'+ea.map(a=>`<div class="admr l"><b>${esc(a.d||'')}</b><span>${esc(a.nr||'ohne Nr.')}</span><span>von ${esc(a.by||USR[a.own]||'?')} · ${a.sh==='all'?'alle':(a.sh||[]).length+' Pers.'}</span><button data-aea="${a.id}" aria-label="Artikel löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Keine.</p>');
+  const DG=[];for(const id in (A.d||{})){const o=A.d[id];if(!o||!o.c)continue;if(!admCache.d[o.c])admCache.d[o.c]=await unseal(o);const rr=admCache.d[o.c];if(!rr)continue;
+    if(rr.ts<now-7*864e5){syPut('/a/d/'+id,null).catch(()=>{});continue}DG.push(Object.assign({id},rr))}
+  DG.sort((a,b)=>b.ts-a.ts);
+  const dScan=DG.filter(x=>x.k!=='suche').length,dSrch=DG.length-dScan;
+  const dF=DG.filter(x=>diagFilter==='scan'?x.k!=='suche':diagFilter==='suche'?x.k==='suche':true).slice(0,80);admRender.diag=dF;
+  h+=`<div class="admh">Hat nicht geklappt <span>${DG.length}</span>${DG.length?'<button id="admdclr" class="lrm">alle löschen</button>':''}</div>`;
+  h+=`<p class="foot">Letzte 7 Tage \u00b7 ${dScan} Scan${dScan===1?'':'s'}, ${dSrch} Suche${dSrch===1?'':'n'}. Bilder werden automatisch gelöscht.</p>`;
+  if(DG.length){h+='<div class="ksw in" id="dfil">'+[['','Alle'],['scan','Scans'],['suche','Suche']].map(([v,n])=>`<button data-dfil="${v}" class="${v===diagFilter?'on':''}">${n}</button>`).join('')+'</div><div class="admt">'+
+    dF.map((x,i)=>{const typ=x.k==='suche'?'<i class="dgt v">SUCHE</i>':'<i class="dgt">SCAN</i>';
+      const l2=x.k==='suche'?('\u201e'+esc(x.read||'')+'\u201c'+(x.after?' \u2192 '+esc(x.after):'')):[x.src==='live'?'Live-Scan':x.src==='iphone'?'iPhone-Text':'Etikett-Foto',x.cause].filter(Boolean).map(esc).join(' \u00b7 ');
+      return `<button class="dgr" data-ddiag="${i}"><b>${esc(x.n||'(ohne Namen)')}${x.img?' \u{1F4F7}':''}${typ}</b><span>${l2}</span><span>${esc([x.dev,x.os].filter(Boolean).join(', '))}${x.ts?' \u00b7 '+tmS(x.ts):''}</span></button>`}).join('')+'</div>';}
+  else h+='<p class="foot">Hier erscheinen Scans und Suchen, die bei den Kollegen nicht geklappt haben.</p>';
   h+=`<div class="admh">Technik</div><p class="foot">Online-Speicher: ${size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'} von 1 GB · Namen in der Auswahl: ${Object.keys(USR).length} · Mitteilungen an: ${Object.keys(CL.ps||{}).length} · gerade offen: ${live} von höchstens 100 · App-Stand ${esc(APPV)}</p>`;
   {let vl=[];try{vl=JSON.parse(localStorage.getItem('katalog-vlog')||'[]')}catch(e){}if(vl.length)h+=`<p class="foot"><b>Letzte Spracheingabe auf diesem Handy:</b><br>${vl.map(esc).join('<br>')}</p>`}
   {let sl=[];try{sl=JSON.parse(localStorage.getItem('katalog-slog')||'[]')}catch(e){}if(sl.length)h+=`<p class="foot"><b>Letzter Live-Scan auf diesem Handy:</b><br>${sl.map(esc).join('<br>')}</p>`}
   h+=`<div class="admh">Zugang erneuern</div><p class="foot">Neues Passwort setzen und ankreuzen, wer ohne Eingabe drin bleibt. Alle anderen landen beim Passwort-Fenster.${LOCK?` Bisher ${LOCK.ep}× erneuert.`:''}</p><input id="admnp" class="lnote" placeholder="Neues Passwort für alle (mindestens 4 Zeichen)" autocomplete="off"><div class="shro">`+[...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>`<button class="shrc${admSel.has(u)||u===SY.uid?' on':''}" data-asel="${u}"${u===SY.uid?' disabled':''}><i>${admSel.has(u)||u===SY.uid?'✓':''}</i>${esc(n)}${u===SY.uid?' (du)':''}</button>`).join('')+'</div><div class="acts one"><button id="admlock">Zugang erneuern</button></div>';
   bx.innerHTML=h}
 $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
+  if(b=t.closest('[data-dfil]')){diagFilter=b.dataset.dfil;admRender();return}
+  if(b=t.closest('[data-ddiag]')){const o=(admRender.diag||[])[+b.dataset.ddiag];if(o)admDetail(o);return}
+  if(t.closest('#admdclr')){for(const x of (admRender.diag||[]))syPut('/a/d/'+x.id,null).catch(()=>{});for(const id in ((CL.a&&CL.a.d)||{}))syPut('/a/d/'+id,null).catch(()=>{});admCache.d={};toast('Gelöscht');admRender();return}
   if(t.closest('#admcopy')){const c=$('#admcode').value;try{await navigator.clipboard.writeText(c);toast('Code kopiert')}catch(x){$('#admcode').select();toast('Bitte von Hand kopieren')}return}
   if(t.closest('#admsetup')){const p=$('#admpw').value,p2=$('#admpw2').value;if(p.length<8){toast('Mindestens 8 Zeichen');return}if(p!==p2){toast('Die beiden Eingaben sind verschieden');return}t.closest('button').disabled=true;await admSetup(p);return}
   if(t.closest('#admlogin')){await admLogin($('#admpw').value);return}
@@ -2228,6 +2279,10 @@ $('#adm').addEventListener('click',async e=>{let b;const t=e.target;
     await admPub();const d=JSON.stringify({ep:(LOCK?LOCK.ep:0)+1,salt:b64e(salt),wrap:b64e(u),allow:[...new Set([...admSel,SY.uid])],ts:Date.now()}),r=await fetch(`${SYNCDB}/k/${PUBP}/lock.json`,{method:'PUT',body:JSON.stringify({d,sig:await admSign(d)})});if(!r.ok)throw 0;
     await syPut('/lk',Date.now());LOCK=JSON.parse(d);LS.set(LOCKKEY,d);lockAccept();$('#admnp').value='';$('#admnp').blur();toast('Zugang erneuert');admRender();return}
   }catch(x){toast('Das hat nicht geklappt – Internet prüfen')}});
+
+$('#admdet').addEventListener('click',async e=>{let b;const t=e.target;
+  if(t.closest('#admdcopy')){try{await navigator.clipboard.writeText($('#admdet').dataset.txt||'')}catch(x){}toast('Text kopiert');return}
+  if(b=t.closest('[data-ddel]')){await syPut('/a/d/'+b.dataset.ddel,null).catch(()=>{});if(CL.a&&CL.a.d)delete CL.a.d[b.dataset.ddel];closeOv();admRender();toast('Gelöscht');return}});
 
 /* Mitteilungen aufs Handy (Web Push über die eigene Zwischenstation) */
 const PUSHURL='https://katalog-push.unlegal.workers.dev/',VAPIDPUB='BOioDZNXxbcBMcvqFp7-avgMfjsd5B0kZKylKUF01lUvO18IfavpDerzQyKBZ3q6cnwsi8e3n_7yGbKtEHkRN0M';let PTOK='',pushDone=false,SWPUSH=false;
@@ -2896,7 +2951,7 @@ async function eanPull(){if(typeof CL==='undefined'||!CL||!CL.ean||!SK)return;le
   if(ch)eanSave()}
 setInterval(()=>{eanPull();eanPush()},15000);addEventListener('online',()=>eanPush());
 
-$('#tscan').addEventListener('click',()=>openOv($('#scan')));
+$('#tscan').addEventListener('click',()=>{openOv($('#scan'));if(typeof hasAdm==='function'&&hasAdm()&&!LS.get('katalog-diag-seen')){$('#sdisc').hidden=false;LS.set('katalog-diag-seen','1')}else $('#sdisc').hidden=true;});
 $('#sclabel').addEventListener('click',()=>liveStart());
 $('#sclabelf').addEventListener('click',()=>$('#lfile').click());
 $('#scphoto').addEventListener('click',()=>$('#pfile').click());
@@ -2912,7 +2967,7 @@ async function labelScan(file){
     LEAN=null;let code=null,cn=0;try{const G=eanGray(im,im.naturalWidth,im.naturalHeight,0,2.5e6),m=eanScanGray(G.g,G.W,G.H);code=eanBest(m,1);cn=code?m.get(code):0}catch(e){}
     const ri=code?eanRow(code):-1,rd=ocrScan(im,im.naturalWidth,im.naturalHeight);
     if(ri>=0&&!(rd.mode==='sicher'&&rd.nr!==IT[ri][0])){LEAN={code,known:true,i:ri};labelShow({mode:'sicher',nr:IT[ri][0]},url,'etikett');eanAfter(ri)}
-    else{if(code&&cn>=2)LEAN={code,known:false};labelShow(rd,url,'etikett');if(code&&rd.mode==='nichts')eanOnly();eanAfter(-1)}
+    else{if(code&&cn>=2)LEAN={code,known:false};labelShow(rd,url,'etikett');if(code&&rd.mode==='nichts')eanOnly();eanAfter(-1);if(rd.mode!=='sicher'){const g=diagDev();diagLog({k:'scan',src:'foto',read:rd.read||'',mode:rd.mode,cause:rd.mode==='fremd'?'Nummer nicht im Katalog':rd.mode==='unsicher'?'Nummer unsicher gelesen':code?'nur Strichcode, keine Nummer':'keine Nummer erkannt',dev:g.dev,os:g.os,n:syMe(),ts:Date.now(),img:diagShot(im,im.naturalWidth,im.naturalHeight)})}}
   }catch(e){toast('Das Foto konnte nicht gelesen werden')}
   loading(false);
 }
@@ -2954,7 +3009,7 @@ async function liveStart(){
   let st=null,err=null;
   try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}catch(e){err=e}
   if(!st&&err&&err.name!=='NotAllowedError'){try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment'}})}catch(e){err=e}}
-  if(!st){slog('Kamera-Fehler '+(err&&err.name));if(LV){$('#lstat').textContent=err&&err.name==='NotAllowedError'?'Kamera nicht erlaubt – beim nächsten Mal „Erlauben“ tippen. Oder:':'Die Kamera geht hier gerade nicht. Stattdessen:';$('#lphoto').classList.add('hi')}return}
+  if(!st){slog('Kamera-Fehler '+(err&&err.name));if(LV)LV.camerr=err&&err.name==='NotAllowedError'?'Kamera nicht erlaubt':'Kamera geht nicht';if(LV){$('#lstat').textContent=err&&err.name==='NotAllowedError'?'Kamera nicht erlaubt – beim nächsten Mal „Erlauben“ tippen. Oder:':'Die Kamera geht hier gerade nicht. Stattdessen:';$('#lphoto').classList.add('hi')}return}
   if(!LV||$('#live').hidden){st.getTracks().forEach(t=>t.stop());return}
   LV.st=st;const v=$('#lvid');v.srcObject=st;try{await v.play()}catch(e){}
   for(let k=0;k<40&&LV&&!v.videoWidth;k++)await new Promise(r=>setTimeout(r,50));
@@ -2962,7 +3017,7 @@ async function liveStart(){
   const tr=st.getVideoTracks()[0];LV.tr=tr;try{const c=tr.getCapabilities&&tr.getCapabilities();if(c&&c.torch)$('#ltorch').hidden=false}catch(e){}
   slog('Kamera an '+v.videoWidth+'×'+v.videoHeight);$('#lstat').textContent='Artikelnummer in den Rahmen halten';LV.t0=Date.now();
   liveLoop()}
-function liveStop(){if(!LV)return;const L=LV;LV=null;clearTimeout(L.tm);try{L.st&&L.st.getTracks().forEach(t=>t.stop())}catch(e){}$('#lvid').srcObject=null;setTimeout(()=>{try{L.ac&&L.ac.close()}catch(e){}},400)}
+function liveStop(){if(!LV)return;const L=LV;LV=null;if(!L.done&&typeof diagLog==='function'&&hasAdm()&&(L.camerr||L.n>4)){const g=diagDev();diagLog({k:'scan',src:'live',read:L.lastread||'',mode:'live',cause:L.camerr||(L.bc?'Strichcode erkannt, Nummer nicht':'Nummer nicht sicher erkannt'),dur:+((Date.now()-(L.t0||Date.now()))/1000).toFixed(1),dev:g.dev,os:g.os,log:SLOG.slice(),n:syMe(),ts:Date.now(),img:L.lastc?diagShot(L.lastc,L.lastc.width,L.lastc.height):''})}clearTimeout(L.tm);try{L.st&&L.st.getTracks().forEach(t=>t.stop())}catch(e){}$('#lvid').srcObject=null;setTimeout(()=>{try{L.ac&&L.ac.close()}catch(e){}},400)}
 new MutationObserver(()=>{if($('#live').hidden)liveStop()}).observe($('#live'),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!$('#live').hidden)closeOv()});
 /* Ausschnitt im Rahmen (mit etwas Rand) aus dem Kamerabild holen */
@@ -2973,8 +3028,8 @@ function liveCrop(){const v=$('#lvid'),vw=v.videoWidth,vh=v.videoHeight;if(!vw||
   c.getContext('2d',{willReadFrequently:true}).drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);return c}
 function liveLoop(){const L=LV;if(!L||L.done)return;
   const t1=performance.now();let d=null,c=null,any=false;
-  try{c=liveCrop();if(c){const {nrs}=ocrDict(),n=nrs.length,ST={best:new Float32Array(n).fill(-1e9),ex:new Float32Array(n).fill(-1e9),exMin:new Float32Array(n),runs:[]};
-    const base=ocrGray(c,c.width,c.height,1200),im=L.n%4===3?ocrRot(base.g,base.W,base.H,2):base;ocrPass(im.g,im.W,im.H,ST,false);d=ocrDecide(ST);
+  try{c=liveCrop();if(c){L.lastc=c;const {nrs}=ocrDict(),n=nrs.length,ST={best:new Float32Array(n).fill(-1e9),ex:new Float32Array(n).fill(-1e9),exMin:new Float32Array(n),runs:[]};
+    const base=ocrGray(c,c.width,c.height,1200),im=L.n%4===3?ocrRot(base.g,base.W,base.H,2):base;ocrPass(im.g,im.W,im.H,ST,false);d=ocrDecide(ST);L.lastread=d.read||L.lastread||'';
     any=ST.runs.length>0||d.mode==='unsicher'}}catch(e){slog('Fehler '+(e&&e.message))}
   /* Strichcode im ganzen Bild – ist er schon gemerkt, reicht er allein */
   let bc=null;try{const v=$('#lvid');if(v.videoWidth){const G=eanGray(v,v.videoWidth,v.videoHeight,0,1.3e6),m=eanScanGray(G.g,G.W,G.H);
@@ -3035,7 +3090,7 @@ function ltCheck(){if(!LTM||DICT)return false;const q=$('#q'),txt=q.value;if(!tx
   if(!nr&&nums.length===1)nr=nums[0];
   if(!nr){if(nums.length)return false;const m=/Art[^0-9]{0,12}(\d{3})[ \u00a0]?(\d{3})[ \u00a0]?(\d{3})(?!\d)/i.exec(eanStrip(txt))||/(?:^|\D)(\d{3})[ \u00a0]?(\d{3})[ \u00a0]?(\d{3})(?!\d)/.exec(eanStrip(txt));if(!m)return false;fr=m[1]+m[2]+m[3]}
   LTM=false;ltHide();clearTimeout(qt);clearTimeout(ltT);
-  if(fr){const near=ocrDict().nrs.filter(n=>{let d=0;for(let t=0;t<9&&d<2;t++)if(n[t]!==fr[t])d++;return d===1}).slice(0,5);labelShow({mode:'fremd',read:fr,cands:near},'','iphone');eanNote();try{q.blur()}catch(e){}return true}
+  if(fr){const near=ocrDict().nrs.filter(n=>{let d=0;for(let t=0;t<9&&d<2;t++)if(n[t]!==fr[t])d++;return d===1}).slice(0,5);labelShow({mode:'fremd',read:fr,cands:near},'','iphone');eanNote();{const g=diagDev();diagLog({k:'scan',src:'iphone',read:fr,mode:'fremd',cause:'Nummer nicht im Katalog',dev:g.dev,os:g.os,n:syMe(),ts:Date.now()})}try{q.blur()}catch(e){}return true}
   labelShow({mode:'sicher',nr},'','iphone');
   LTSZ=i>=0?-1:ltSize(txt,QI);if(i>=0)eanAfter(i);else{if(LTSZ>=0)qPick(LTSZ);$('#phsub').textContent='per iPhone-Texterkennung';eanNote()}
   try{q.blur()}catch(e){}return true}
@@ -3090,7 +3145,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-6';let lastChk=0;
+const APPV='2026-12-28-7';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
