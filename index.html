@@ -534,6 +534,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .admr .dot.on{background:#22b455;box-shadow:0 0 0 3px rgba(34,180,85,.25)}
 .admr span.onl{color:#22b455;font-weight:700}
 .admr b u{text-decoration:none;color:var(--mute);font-weight:400;font-size:13px}
+.admsub{font-size:12.5px;color:var(--mute);padding:0 10px 8px;line-height:1.4;border-top:0}.admsub b{color:var(--ink);font-weight:650}
 .admed{padding:10px;border-top:1px solid var(--line);background:rgba(127,127,127,.08)}
 .admed .lnote{margin-bottom:8px}
 .admr span.old{color:var(--rt);font-weight:700}
@@ -2134,8 +2135,8 @@ async function loginDerive(pw){const L=await lockFetch();if(!L)return derive(pw)
 async function lockWatch(){const before=LOCK?LOCK.ep:0;await lockFetch();if(lockedOut()){try{localStorage.removeItem(KEYNAME)}catch(e){}location.reload();return}if(LOCK&&LOCK.ep!==before)lockAccept();else lockAccept()}
 /* Meldungen an den Admin: wer die App nutzt (Datum, Stand), was im Katalog fehlt */
 let gapN=0,gapT=0,gapLast='';
-async function admReport(){if(!hasAdm()||!SK||!syOn)return;const day=new Date().toISOString().slice(0,10),me=syMe();
-  if(SY.rep!==day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0)){try{const s=await seal({n:me,d:day,v:APPV,off:OFF.ok?1:0,ios:isIOS()?1:0});if(s){await syPut('/a/st/'+SY.uid,s);SY.rep=day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0);sySave()}}catch(e){}}}
+async function admReport(){if(!hasAdm()||!SK||!syOn)return;const day=new Date().toISOString().slice(0,10),me=syMe(),orte=(LIST.orte||[]).map(o=>o.n).slice(0,12),rk=day+'|'+APPV+'|'+me+'|'+(OFF.ok?1:0)+'|'+orte.join('·');
+  if(SY.rep!==rk){try{const s=await seal({n:me,d:day,v:APPV,off:OFF.ok?1:0,ios:isIOS()?1:0,orte});if(s){await syPut('/a/st/'+SY.uid,s);SY.rep=rk;sySave()}}catch(e){}}}
 /* Live-Status: winzige Meldung pro Minute, außerhalb des Listen-Abgleichs – kostet die anderen Geräte nichts */
 let PR={},prT=0;
 function prBeat(){if(!hasAdm()||!SK||!TEAMP||document.visibilityState!=='visible'||!navigator.onLine)return;fetch(syUrlP('pr/'+SY.uid),{method:'PUT',body:String(Date.now())}).catch(()=>{})}
@@ -2219,7 +2220,7 @@ async function admRender(){
   const names=new Map(st.map(x=>[x.u,nmOf(x)]));for(const u in USR)if(!names.has(u))names.set(u,USR[u]);
   admSel=new Set([...names.keys()].filter(u=>!admOff.has(u)));
   let h=`<div class="admh">Nutzer <span>${st.length}</span></div><p class="foot">Gerade online: ${live} · heute aktiv: ${st.filter(x=>x.d===today).length}</p>`;
-  h+=st.length?'<div class="admt">'+st.map(x=>`<div class="admr"><b data-aed="${x.u}"><i class="dot${prOn(x.u)?' on':''}"></i>${esc(nmOf(x))}${x.u===SY.uid?' (du)':''}${CL.cmd&&CL.cmd[x.u]?' ⏳':''} <u>✎</u></b><span${prOn(x.u)?' class="onl"':''}>${prOn(x.u)?'online':(prAgo(x.u)||dDE(x.d))}</span><span class="${x.v===APPV?'':'old'}">${x.v===APPV?'aktuell':'alt'}</span><span>${x.off?'geladen ✓':'lädt noch'}</span><button data-arm="${x.u}" aria-label="Aus der Auswahl entfernen">✕</button></div>${admEd===x.u?`<div class="admed"><input id="admnn" class="lnote" maxlength="40" value="${esc(nmOf(x))}" autocomplete="off"><div class="acts"><button data-ann="${x.u}">Name speichern</button>${x.u===SY.uid?'':`<button data-aask="${x.u}">Selbst eintragen lassen</button>`}</div></div>`:''}`).join('')+'</div>':'<p class="foot">Noch keine Meldungen. Sie kommen, sobald die Kollegen diese Fassung geöffnet haben.</p>';
+  h+=st.length?'<div class="admt">'+st.map(x=>`<div class="admr"><b data-aed="${x.u}"><i class="dot${prOn(x.u)?' on':''}"></i>${esc(nmOf(x))}${x.u===SY.uid?' (du)':''}${CL.cmd&&CL.cmd[x.u]?' ⏳':''} <u>✎</u></b><span${prOn(x.u)?' class="onl"':''}>${prOn(x.u)?'online':(prAgo(x.u)||dDE(x.d))}</span><span class="${x.v===APPV?'':'old'}">${x.v===APPV?'aktuell':'alt'}</span><span>${x.off?'geladen ✓':'lädt noch'}</span><button data-arm="${x.u}" aria-label="Aus der Auswahl entfernen">✕</button></div>${x.orte&&x.orte.length?`<div class="admsub"><b>Listen:</b> ${x.orte.map(esc).join(", ")}</div>`:""}${admEd===x.u?`<div class="admed"><input id="admnn" class="lnote" maxlength="40" value="${esc(nmOf(x))}" autocomplete="off"><div class="acts"><button data-ann="${x.u}">Name speichern</button>${x.u===SY.uid?'':`<button data-aask="${x.u}">Selbst eintragen lassen</button>`}</div></div>`:''}`).join('')+'</div>':'<p class="foot">Noch keine Meldungen. Sie kommen, sobald die Kollegen diese Fassung geöffnet haben.</p>';
   let cur='';try{if(CL.msg&&CL.msg.d){const o=await syDec(JSON.parse(CL.msg.d).t);cur=o&&o.t||''}}catch(e){}
   h+=`<div class="admh">Hinweis an alle</div>${cur?`<p class="foot">Aktuell: „${esc(cur)}“</p>`:''}<textarea id="admmsg" class="admta" rows="3" maxlength="300" placeholder="z. B. Neuer Katalog ab Montag"></textarea><div class="acts"><button id="admsend">An alle senden</button><button id="admunsend"${cur?'':' disabled'}>Zurückziehen</button></div>`;
   h+=`<div class="admh">Fehlt im Katalog <span>${gaps.length}</span>${gaps.length?'<button id="admgclr" class="lrm">alle löschen</button>':''}</div>`+(gaps.length?'<div class="admt">'+gaps.slice(0,60).map((g,i)=>`<div class="admr g"><b>${esc(g.q)}</b><span>${g.t==='scan'?'Scan':'Suche'} · ${g.n}×</span><span>${esc([...g.who].join(', ')||'–')}</span><span>${tmS(g.ts)}</span><button data-agd="${i}" aria-label="Löschen">✕</button></div>`).join('')+'</div>':'<p class="foot">Gescannte Nummern, die nicht im Katalog stehen, und Suchen ohne Treffer erscheinen hier.</p>');
@@ -3145,7 +3146,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-7';let lastChk=0;
+const APPV='2026-12-28-8';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
