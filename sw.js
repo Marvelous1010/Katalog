@@ -1,6 +1,6 @@
-// Katalog-App · sw.js · Stand 21.12.2026 (Offline-Speicher, Build 20261221-1140)
-const V = 'katalog-20261221-1140';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'd.bin?v=20261221-1140'];
+// Katalog-App · sw.js · Stand 28.12.2026 (Offline-Speicher, Build 20261221-1625)
+const V = 'katalog-20261221-1625';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'd.bin?v=20261221-1625'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
