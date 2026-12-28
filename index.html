@@ -2281,17 +2281,31 @@ for(const [s,l] of Object.entries({
 const LKSUF=[[/strumpf/,'beine'],[/perucke$/,'haare'],[/(hut|mutze|kappe|helm|haarreif|krone|stirnband|kopftuch)$/,'kopf'],[/(brille|maske|nase|bart|zahne)$/,'gesicht'],
   [/(kostum|kleid|hemd|jacke|weste|umhang|anzug)$/,'kostum'],[/(set|flugel|kette|handschuhe?|schal|tasche|stulpen?|schmuck)$/,'extra']];
 const LKFULL=new Set(['kostum','kleid','jumpsuit','tierkostum','uniform','overall','anzug','trainingsanzug','latzhose','frack']);
+/* Wer trägt was? Steht im Katalog keine Zielgruppe (Da/He/Ki/Erw), entscheiden Artikelart und Wörter: LKW = Damen, LKM = Herren, sonst für alle */
+const LKWT=new Set(('haarreif haarclip haarkranz haarspange haarklammer haarkrebs haargummi haarnetz diadem tiara minihut schleier dunklefee ohrhanger creolen ohrstecker halsband halsschmuck perlenkette bettelarmband brosche '+
+  'handstulpe handstulpen armstulpe armstulpen netzhandschuh langhandschuh federboa marabou strumpfhose netzstrumpfhose netzstrumpfe overknee strumpfband stulpen leggings petticoat body kleid rock bluse dirndl tunika wimpern pompons zopfe strahne flosse zigarettenspitze fischerhut haararmband').split(' '));
+const LKW=/madche|prinzessin|krankenschwester|nonne|braut|konigin|meerjungfrau|schmetterling|einhorn|\bfee\b|hexe|woman|showgirl|saloon|wednesday|\btail\b|\bpaill|strass|\btull|fransen|glimmer (?:gold|silber|rosa|pink)|stirnband 20er|handschelle plusch|schwert.?mini|maske (?:spinne|fledermaus)|steampunk katze|mini krone silb|lang blut|zylinder totenkopf rosen|spitze|(?:pirat|matros|indianer|leopard)in\b|ohrhanger|haarband|pfau|kette (?:herz|dom herz|totenkopf rose|strass)|anhanger herz|\bglitter\b|set herzen/;
+const LKM=/kolsche jung|\bkonig|\bman\b|capone|\bbart|bart\b|barte\b|krawatte|zigarre\b/;
+const LKNEUTR=/haarreif.*(?:tiger|zebra|frosch|horner|heiligenschein)/;
+/* nichts für Kinder */
+const LKNOK=/zigar|zylinder|hut skeletthand|handschelle|wimpern|kontaktlinsen|horror|purge|anonym|wunden|blut(?!e)|strumpfband|overknee|(?:tattoo gesicht|handschuh|ohrhanger) krankenschwester|halsband/;
+/* diese Themen gibt es für Herren nur mit einem Kostüm */
+const LKFEM=new Set(['engel','einhorn','meerjungfrau','fee','katze','hase','hexe','nonne','leopard','schmetterling','biene','marienkaefer','kuh','frosch']);
+/* Farben: Zubehör passend zum Kostüm vorschlagen */
+const LKCOLS={schwarz:'s',sw:'s',weiss:'w',w:'w',rot:'r',r:'r',blau:'b',bl:'b',dunkelblau:'b',hellblau:'b',grun:'g',gelb:'y',gold:'o',silber:'i',silb:'i',braun:'n',beige:'n',rosa:'p',pink:'p',lila:'l',turkis:'t',orange:'a',bunt:'x',regenbogen:'x',pastell:'x',grau:'e',bronze:'z'};
+const LKTC={engel:'w',teufel:'r',koeln:'rw',funken:'rw',pirat:'s',hippie:'x',clown:'r',cowboy:'n',indianer:'n',polizei:'sb',matrose:'wb',koenig:'o',vampir:'s',skelett:'s',horror:'r',steampunk:'z',katze:'s',arzt:'w',bayern:'e',zwanziger:'s',straefling:'i',meerjungfrau:'t',einhorn:'x',fee:'p',achtziger:'xp'};
+const lkColOf=t=>{let o='';for(const w of t.split(' ')){const c=LKCOLS[w];if(c&&!o.includes(c))o+=c}return o};
 /* Themen: Name, Gruppe, Muster (auf Beschreibung + Zusatz), Kern (zuerst zeigen), Ausschluss */
 const LKTH=[
   ['pirat','Pirat','Klassiker',/pirat|augenklappe|papagei|sabel|fernglas/,/pirat/,/ninja|steampunk/],
-  ['clown','Clown','Klassiker',/clown|halskrause|zirkus|nase schaumstoff/,/clown|zirkus/,null],
-  ['cowboy','Cowboy & Sheriff','Klassiker',/cowboy|cowgirl|sheriff|western|revolver|colt|lasso|doppelholster|patronengurtel/,/cowboy|sheriff/,/\bdom\b|koln|kolle/],
+  ['clown','Clown','Klassiker',/clown|halskrause|zirkus|nase schaumstoff/,/clown|zirkus/,/horror|halloween/],
+  ['cowboy','Cowboy & Sheriff','Klassiker',/cowboy|cowgirl|sheriff|western|revolver|colt|lasso|doppelholster|patronengurtel|saloon/,/cowboy|sheriff|saloon/,/\bdom\b|koln|kolle|wappen/],
   ['indianer','Indianer','Klassiker',/indianer|federschmuck/,/indianer/,null],
   ['engel','Engel','Klassiker',/engel|heiligenschein/,/engel/,/schutzengel|kolsche engel/],
   ['teufel','Teufel','Klassiker',/teufel|horner|dreizack/,/teufel/,null],
   ['koenig','Prinzessin & König','Klassiker',/prinzessin|konigin|\bkonig|krone|diadem|tiara|zepter/,/prinzessin|konig/,/eiskonigin/],
   ['matrose','Matrose & Kapitän','Klassiker',/matros|kapitan|marine|\banker/,/matros|kapitan/,/pirat/],
-  ['koeln','Kölsche Jecke','Köln & Karneval',/koln|kolle|kolsch|\bdom\b|wappen|alaaf|jeck|veedel|bock op|skyline/,/koln|kolle|kolsch|dom/,/kolschglas|kolschstange/],
+  ['koeln','Kölsche Jecke','Köln & Karneval',/koln|kolle|kolsch|\bdom\b|wappen|alaaf|jeck|veedel|bock op|skyline|cologne|colonia|hanneschen|barbelchen/,/koln|kolle|kolsch|dom|cologne|hanneschen|barbelchen/,/kolschglas|kolschstange/],
   ['funken','Funken & Garde','Köln & Karneval',/garde|funken|schiffchen|karnevalsmutze|dreispitz/,/garde|funken/,null],
   ['einhorn','Einhorn','Fantasie',/einhorn/,/einhorn/,null],
   ['meerjungfrau','Meerjungfrau','Fantasie',/meerjungfrau|seestern|muschel|flosse/,/meerjungfrau/,null],
@@ -2304,25 +2318,25 @@ const LKTH=[
   ['tiger','Tiger','Tiere',/\btiger/,/\btiger/,null],
   ['leopard','Leopard','Tiere',/leopard|gepard/,/leopard|gepard/,null],
   ['zebra','Zebra','Tiere',/zebra/,/zebra/,null],
-  ['katze','Katze','Tiere',/katze|\bkater\b/,/katze/,null],
+  ['katze','Katze','Tiere',/katze|\bkater\b/,/katze/,/steampunk/],
   ['kuh','Kuh','Tiere',/\bkuh/,/\bkuh/,null],
   ['hund','Hund','Tiere',/dalmatiner|\bhund/,/dalmatiner|hund/,/hundemarke|dog tag/],
   ['hase','Hase','Tiere',/\bhase|\bhasen/,/hase/,/horrorhase/],
   ['frosch','Frosch','Tiere',/frosch/,/frosch/,null],
   ['eule','Eule','Tiere',/\beule/,/eule/,null],
-  ['polizei','Polizei & SWAT','Berufe',/polizei|police|swat|handschell/,/polizei|police|swat/,null],
+  ['polizei','Polizei & SWAT','Berufe',/polizei|polizist|police|swat|\bfbi\b|handschell/,/polizei|polizist|police|swat/,null],
   ['feuerwehr','Feuerwehr','Berufe',/feurwehr/,/feurwehr/,null],
-  ['arzt','Arzt & Krankenschwester','Berufe',/arzt|krankenschwester|stethoskop|doktor|kittel/,/arzt|krankenschwester/,null],
+  ['arzt','Arzt & Krankenschwester','Berufe',/arzt|krankenschwester|stethoskop|doktor|kittel/,/arzt|krankenschwester/,/bachelor/],
   ['straefling','Sträfling','Berufe',/strafling|haftling|fussfessel|handschell/,/strafling|haftling/,null],
-  ['nonne','Nonne & Mönch','Berufe',/nonne|monch|\bkreuz/,/nonne|monch/,null],
+  ['nonne','Nonne','Berufe',/nonne|monch|\bkreuz/,/nonne|monch/,null],
   ['achtziger','80er & Disco','Zeitreise',/80er|80s|disco|trainingsanzug|schweissband/,/80er|80s|disco/,null],
-  ['zwanziger','20er & Gangster','Zeitreise',/charleston|20er|gangster|capone|zigarettenspitze|perlenkette|taschenuhr/,/charleston|20er|gangster|capone/,/steampunk/],
-  ['hippie','Hippie','Zeitreise',/hippie|flower|peace/,/hippie|flower/,null],
+  ['zwanziger','20er & Gangster','Zeitreise',/charleston|20er|gangster|capone|zigarettenspitze|perlenkette|taschenuhr/,/charleston|20er|gangster|capone/,/steampunk|skyline/],
+  ['hippie','Hippie','Zeitreise',/hippie|flower|peace/,/hippie|flower/,/koln|kolle|alaaf/],
   ['steampunk','Steampunk','Zeitreise',/steampunk|zahnrad/,/steampunk/,null],
   ['bayern','Bayern','Zeitreise',/bayern|dirndl|oktoberfest|lederhose|tracht/,/bayern|dirndl/,null],
   ['vampir','Vampir','Grusel',/vampir|dracula|fledermaus|blutkapseln|kunstblut/,/vampir|dracula/,null],
-  ['skelett','Skelett','Grusel',/skelett|knochen|totenkopf/,/skelett/,/pirat/],
-  ['horror','Horror & Zombie','Grusel',/horror|zombie|\bblut|purge|anonym|\bsense\b|spinne|scream/,/horror|zombie/,null],
+  ['skelett','Skelett','Grusel',/skelett|knochen|totenkopf/,/skelett/,/pirat|cologne|augenklappe/],
+  ['horror','Horror & Zombie','Grusel',/horror|zombie|halloween clown|\bblut(?!e)|purge|anonym|\bsense\b|spinne|scream/,/horror|zombie/,null],
   ['hexe','Hexe','Grusel',/hexe/,/hexe/,null]
 ].map(([id,n,cat,re,core,ex])=>({id,n,cat,re,core,ex}));
 const LKCAT=['Klassiker','Köln & Karneval','Tiere','Fantasie','Berufe','Zeitreise','Grusel'];
@@ -2332,7 +2346,9 @@ const LKSZ=new RegExp('(?:^|[\\s.,;(])('+LKSZS+')(?=$|[\\s.,;)])','i');
 const LKSZG=new RegExp(LKSZ.source,'gi');
 const LKSO=['XXS','XS','XS/S','S','S/M','M','M/L','L','L/XL','XL','XL/2XL','XL/XXL','2XL','XXL','2XL/3XL','3XL','4XL','5XL'];
 function lkTypeTok(d){for(const raw of String(d).split('.')){const t=norm(raw).replace(/\s+/g,'');if(!t||LKPRE.has(t)||/^\d+(da|he|ki)?$/.test(t))continue;return t}return ''}
-function lkSlotOf(t){if(!t||LKEX.has(t))return null;if(LKTY[t])return LKTY[t];for(const [re,s] of LKSUF)if(re.test(t))return s;return null}
+/* Zusatz, der wirklich ein anderes Motiv meint (nicht Farbe, Kürzel oder ein Wort aus dem Namen) */
+function lkVar(d,z){const dw=norm(d).split(' ');return norm(z.replace(/§\S*/g,'')).split(' ').filter(w=>w.length>2&&!LKCOLS[w]&&!/^(?:set|sort|neu|universal|unisex|stk|mix|oran|dkl|\d.*)$/.test(w)&&!dw.some(x=>x.startsWith(w)||w.startsWith(x)&&x.length>3)).join(' ')}
+function lkSlotOf(t,d){if(t==='federschmuck'&&/^federschmuck/i.test(d||''))return 'extra';if(!t||LKEX.has(t))return null;if(LKTY[t])return LKTY[t];for(const [re,s] of LKSUF)if(re.test(t))return s;return null}
 function lkGen(d,z){const r=d+' '+z,s=' '+norm(r)+' ';
   if(/ ki | kinder | kids | baby /.test(s)||/\b(9[28]|1[0-7]\d)\s*\/\s*1[0-7]\d\b/.test(r)||/\d\s*-\s*\d+\s*-?\s*j(ahre)?\b/i.test(r))return'K';
   const da=/ da | damen /.test(s),he=/ he | herren /.test(s);if(da&&he)return'E';if(da)return'D';if(he)return'H';if(/ erw /.test(s))return'E';return'*'}
@@ -2346,24 +2362,38 @@ const lkEur=v=>isFinite(v)?v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,
 let LKD=null;
 function lkData(){if(LKD&&LKD.n===IT.length)return LKD;
   const M=new Map();
-  for(let i=0;i<IT.length;i++){const t=IT[i];if(t[15]||isTwin(i))continue;const d=t[1]||'',z=t[2]||'',ty=lkTypeTok(d),sl=lkSlotOf(ty);if(!sl)continue;
-    const sz=lkSizeOf(i),dn=lkDn(d),key=sl+'|'+norm(dn);let m=M.get(key);
+  for(let i=0;i<IT.length;i++){const t=IT[i];if(t[15]||isTwin(i))continue;const d=t[1]||'',z=t[2]||'',ty=lkTypeTok(d),sl=lkSlotOf(ty,d);if(!sl)continue;
+    const sz=lkSizeOf(i),dn=lkDn(d),zr=sz?'':lkVar(d,z),key=sl+'|'+norm(dn)+'|'+lkGen(d,z)+'|'+zr;let m=M.get(key);
     if(!m){m={k:key,nr:t[0],d,dn,ty,sl,g:lkGen(d,z),rows:[],sz:[],i0:i,full:LKFULL.has(ty),txt:norm(d+' '+z)};M.set(key,m)}
     else{const zt=norm(z);if(zt&&!m.txt.includes(zt))m.txt+=' '+zt}
     const pr=lkPrice(t[6]),cur=m.rows.find(r=>r.s===sz);
     if(!cur)m.rows.push({i,s:sz,p:pr});else if(!isFinite(cur.p)&&isFinite(pr)){cur.i=i;cur.p=pr}}
   const models=[...M.values()];
   for(const m of models){m.rows.sort((a,b)=>lkRank(a.s)-lkRank(b.s));m.sz=m.rows.filter(r=>r.s).map(r=>r.s);
-    const pr=m.rows.map(r=>r.p).filter(isFinite);m.p=pr.length?Math.min(...pr):NaN;m.i0=(m.rows.find(r=>isFinite(r.p))||m.rows[0]).i;m.ph=IT[m.i0][12]>=0}
+    const pr=m.rows.map(r=>r.p).filter(isFinite);m.p=pr.length?Math.min(...pr):NaN;m.i0=(m.rows.find(r=>isFinite(r.p))||m.rows[0]).i;m.ph=IT[m.i0][12]>=0;
+    /* w: eher Damen / Herren, nur wenn der Katalog es nicht selbst sagt */
+    const n=norm(m.d+' '+(IT[m.i0][2]||''));m.w=m.g==='*'?(LKM.test(n)?'H':(LKWT.has(m.ty)&&!LKNEUTR.test(n))||LKW.test(n)?'D':''):m.g==='E'&&/schmetterling|biene|marienkafer/.test(n)?'D':'';m.col=lkColOf(n);m.nk=LKNOK.test(n)||(m.g==='*'&&m.sl==='beine')||m.sz.some(x=>/^(?:5[6-9]|6\d)cm$/.test(x))||/\b(?:5[6-9]|6\d)( ?cm|\b(?= brille| n hut))/.test(n)}
   const th=LKTH.map(T=>{const ms=models.filter(m=>T.re.test(m.txt)&&!(T.ex&&T.ex.test(m.txt)));
     const sc=m=>(T.core.test(m.txt)?4:0)+(isFinite(m.p)?2:0)+(m.ph?1:0)+(m.sl==='kostum'&&m.full?2:0)+(m.sz.length>=3?1:0)+(m.sl==='gesicht'&&!/tattoo/.test(m.ty)?5:0)+(m.sl==='extra'&&/blinky|tattoo|patch|abzeichen|anhanger/.test(m.ty)?-3:0);
     ms.sort((a,b)=>sc(b)-sc(a)||a.i0-b.i0);return{...T,ms}});
   LKD={n:IT.length,models,th};return LKD}
 /* Modelle eines Themas für Damen/Herren/Kinder, nach Bereich */
-function lkSlots(T,G){const al=LKALLOW[G],o={};for(const [s] of LKSLOT)o[s]=[];
-  for(const m of T.ms)if(al.includes(m.g)&&!(G==='K'&&m.g==='*'&&m.sz.some(x=>/^(?:XXS|XS|S|M|L|XL|XXL|\dXL)(?:[\/-]|$)/.test(x))))o[m.sl].push(m);
-  if(G!=='K')for(const s of Object.keys(o))o[s].sort((a,b)=>(b.g===G)-(a.g===G));
+function lkFits(m,G){if(!LKALLOW[G].includes(m.g))return false;
+  if(G==='K')return m.g==='K'||!(m.nk||m.sz.some(x=>/^(?:XXS|XS|S|M|L|XL|XXL|\dXL)(?:[\/-]|$)/.test(x)));
+  return !m.w||m.w===G}
+function lkSlots(T,G){const o={};for(const [s] of LKSLOT)o[s]=[];
+  for(const m of T.ms)if(lkFits(m,G))o[m.sl].push(m);
+  if(G==='K'&&(T.id==='steampunk'||T.id==='zwanziger'||T.id==='horror'))for(const s in o)o[s]=[];
+  if(G==='H'&&LKFEM.has(T.id)&&!o.kostum.length)for(const s in o)o[s]=[];
+  const rk=m=>m.g===G?2:m.g==='E'?1:0;for(const s in o)o[s].sort((a,b)=>rk(b)-rk(a));
   return o}
+const lkTn=(T,G)=>G==='H'?({koenig:'König',arzt:'Arzt'}[T.id]||T.n):G==='D'&&T.id==='koenig'?'Prinzessin & Königin':T.n;
+/* Zubehör, das farblich zum Kostüm passt (sonst zur Farbe des Themas) */
+function lkMatch(T,L,ko,rnd){const base=ko&&ko.col?ko.col:(LKTC[T.id]||'');const top=L.slice(0,12),g0=top[0].g,pool=top.filter(m=>m.g===g0);
+  const kw=ko?ko.txt.split(' ').filter(w=>w.length>3&&!LKCOLS[w]&&!/^(kostum|kleid|poly|plusch|anzug|umhang)$/.test(w)):[];
+  const sc=m=>{let n=0;for(const c of m.col)n+=base.includes(c)?2:-1;return(n>0?n:m.col?-1:0)+(T.core.test(m.txt)?3:0)+(ko&&/prinzessin/.test(ko.txt)&&m.w==='H'?-6:0)+(isFinite(m.p)?2:0)+(m.sl==='gesicht'&&/tattoo/.test(m.ty)?-4:0)+(/horrorhase|maske hand/.test(m.txt)?-4:0)+(kw.some(w=>m.txt.split(' ').some(x=>x.startsWith(w)))?2:0)+(m.sl==='extra'&&/^(blinky|patch|abzeichen|anhanger|umhangetasche|armband|ring|zubehor)$/.test(m.ty)?-3:0)};
+  const P=pool.map(m=>[sc(m),m]),mx=Math.max(...P.map(x=>x[0])),best=P.filter(x=>x[0]>=(rnd?mx-1:mx)).map(x=>x[1]);
+  return L.indexOf(rnd?best[Math.floor(Math.random()*best.length)]:best[0])}
 function lkAvail(T,G){const o=lkSlots(T,G);let n=0,sl=0;for(const s in o){n+=o[s].length;if(o[s].length)sl++}return{o,n,sl,ok:n>=3&&sl>=2}}
 
 /* ---- Oberfläche ---- */
@@ -2381,7 +2411,7 @@ function lkGo(v,reset){if(reset){LKS.hist=[]}else if(LKS.view!==v)LKS.hist.push(
 function lkBack(){if(!LKS.hist.length){lkHide();return}LKS.view=LKS.hist.pop();lkRender();lkEl('looks').scrollTop=0}
 function lkTheme(id){return lkData().th.find(t=>t.id===id)}
 function lkStart(id,rnd){const T=lkTheme(id);LKS.th=id;LKS.rnd=!!rnd;const {o}=lkAvail(T,LKS.G);LKS.pick={};LKS.on=[];LKS.sz={};
-  for(const [s] of LKSLOT){const L=o[s];if(!L.length)continue;LKS.pick[s]=rnd?Math.floor(Math.random()*Math.min(L.length,8)):0}
+  let ko=null;for(const [s] of LKSLOT){const L=o[s];if(!L.length)continue;if(s==='kostum'){LKS.pick[s]=rnd?Math.floor(Math.random()*Math.min(L.length,8)):0;ko=L[LKS.pick[s]]}else LKS.pick[s]=lkMatch(T,L,ko,rnd)}
   const pref=['kostum','kopf','gesicht','extra','haare','beine'];for(const s of pref)if(o[s].length&&LKS.on.length<4)LKS.on.push(s);
   LKS.on.sort((a,b)=>pref.indexOf(a)-pref.indexOf(b))}
 function lkCur(){const T=lkTheme(LKS.th),{o}=lkAvail(T,LKS.G),cur={};
@@ -2400,12 +2430,12 @@ function lkRender(){const v=LKS.view,main=lkEl('lkmain'),bar=lkEl('lkbar');bar.h
   if(v==='home'){lkHead('Looks',false,true);const D2=lkData(),G=LKS.G;let h=`<div class="lkact"><button class="lkbig red" id="lkrnd">${LKICO.dice}Überrasch mich<small>Zufalls-Look für ${LKGN[G]}</small></button><button class="lkbig" id="lkgrp">${LKICO.people}Gruppe planen<small>für mehrere Leute</small></button></div>`;
     for(const c of LKCAT){const ts=D2.th.filter(T=>T.cat===c).map(T=>({T,a:lkAvail(T,G)})).filter(x=>x.a.ok);if(!ts.length)continue;
       h+=`<h3 class="lkh">${esc(c)}</h3><div class="lkgrid">`+ts.map(({T,a})=>{const pic=(a.o.kostum.find(m=>m.ph)||LKSLOT.map(([s])=>a.o[s].find(m=>m.ph)).find(Boolean)||a.o.kostum[0]);
-        return `<button class="lktile" data-th="${T.id}">${pic?lkThumb(pic.i0,'im'):'<div class="im"></div>'}<span class="t"><b>${esc(T.n)}</b><span>${a.n} ${a.n===1?'Artikel':'Artikel'}${a.o.kostum.length?'':' · nur Zubehör'}</span></span></button>`}).join('')+'</div>'}
+        return `<button class="lktile" data-th="${T.id}">${pic?lkThumb(pic.i0,'im'):'<div class="im"></div>'}<span class="t"><b>${esc(lkTn(T,G))}</b><span>${a.n} ${a.n===1?'Artikel':'Artikel'}${a.o.kostum.length?'':' · nur Zubehör'}</span></span></button>`}).join('')+'</div>'}
     main.innerHTML=h}
-  else if(v==='look'){const {T,o,cur}=lkCur();lkHead(T.n,true,true);let h='';
+  else if(v==='look'){const {T,o,cur}=lkCur();lkHead(lkTn(T,LKS.G),true,true);let h='';
     if(LKS.rnd)h+=`<button class="lkagain" id="lkagain">${LKICO.dice} Nochmal würfeln</button>`;
     const ko=cur.kostum;if(ko&&ko.m.rows.length>1&&ko.m.sz.length)h+=`<div class="lksize">Größe ${ko.m.rows.filter(r=>r.s).map(r=>`<button data-sz="${esc(r.s)}" class="${r===ko.r?'on':''}">${esc(r.s)}</button>`).join('')}</div>`;
-    if(!o.kostum.length)h+=`<div class="lknote">Kein ${esc(T.n)}-Kostüm für ${LKGN[LKS.G]} im Katalog – hier passendes Zubehör.</div>`;
+    if(!o.kostum.length)h+=`<div class="lknote">Für ${LKGN[LKS.G]} gibt es im Katalog kein Kostüm „${esc(lkTn(T,LKS.G))}“ – hier passendes Zubehör.</div>`;
     for(const s of LKS.on){const c=cur[s];if(!c)continue;const {m,r}=c,i=r.i;
       h+=`<div class="lkslot" data-s="${s}"><div class="lkslh"><b>${LKSN[s].toUpperCase()}</b><span class="lknav">${c.n>1?`<button data-mv="-1" aria-label="Vorheriges">‹</button>${c.k+1} von ${c.n}<button data-mv="1" aria-label="Nächstes">›</button>`:'1 von 1'}<button class="lkx" data-rm="${s}" aria-label="Entfernen">×</button></span></div>`+
         `<div class="lkslb" data-i="${i}">${lkThumb(i)}<div class="lktx"><div class="lknm">${escw(IT[i][1])}</div><div class="lknr">${esc(String(IT[i][0]).replace(/(\d{3})(?=\d)/g,'$1 '))}${s!=='kostum'&&r.s?' · '+esc(r.s):''}</div></div><div class="lkpr">${lkEur(r.p)}</div></div>`+
@@ -2418,7 +2448,7 @@ function lkRender(){const v=LKS.view,main=lkEl('lkmain'),bar=lkEl('lkbar');bar.h
   lkObs(main)}
 /* Gruppe planen */
 const LKPREF=['kostum','kopf','gesicht','extra','haare','beine'];
-function lkGrpModel(o,s,G){const g=LKS.grp,L=o[s];if(!L.length)return null;if(s==='kostum')return L[Math.min(g.ko[G]||0,L.length-1)];return L.find(x=>x.k===g.mk[s])||L[0]}
+function lkGrpModel(o,s,G){const g=LKS.grp,L=o[s];if(!L.length)return null;if(s==='kostum')return L[Math.min(g.ko[G]||0,L.length-1)];return L.find(x=>x.k===g.mk[s])||L[lkMatch(lkTheme(g.th),L,g.on.kostum?lkGrpModel(o,'kostum',G):null)]}
 function lkMid(m){return m.rows[m.rows.length>2?Math.floor((m.rows.length-1)/2):0]}
 function lkGrpRows(){const g=LKS.grp,T=lkTheme(g.th),lines=new Map();let pers=0;
   const put=(m,r,n,lab)=>{let L=lines.get(m.k);if(!L){L={m,i:r.i,q:0,s:[],rows:new Map(),sum:0,miss:false,ps:new Set()};lines.set(m.k,L)}
@@ -2453,7 +2483,7 @@ function lkGrpRender(){const g=LKS.grp,T=lkTheme(g.th),D2=lkData();lkHead('Grupp
 /* Kundenansicht: ohne Bestand, Lagerplatz und VE */
 function lkCv(kind){const box=lkEl('lkcv');let h='<button class="x" data-close>Schließen</button>',items=[];
   if(kind==='look'){const {T,cur}=lkCur();const ko=cur.kostum;items=Object.values(cur);const sum=items.reduce((a,c)=>a+(isFinite(c.r.p)?c.r.p:0),0);
-    h+=`<span class="pill">DEIN LOOK</span><h2>${esc(T.n)}</h2><p class="sub">${LKGN[LKS.G]}${ko&&ko.r.s?' · Größe '+esc(ko.r.s):''}</p><div class="lkg">${items.map(c=>`<div class="it"><div class="im" data-hi="${c.r.i}"></div><b>${esc(lkName(c.m.d))}</b><span>${lkEur(c.r.p)}</span></div>`).join('')}</div><div class="tot"><span>Alles zusammen</span><b>${lkEur(sum)}</b></div>`}
+    h+=`<span class="pill">DEIN LOOK</span><h2>${esc(lkTn(T,LKS.G))}</h2><p class="sub">${LKGN[LKS.G]}${ko&&ko.r.s?' · Größe '+esc(ko.r.s):''}</p><div class="lkg">${items.map(c=>`<div class="it"><div class="im" data-hi="${c.r.i}"></div><b>${esc(lkName(c.m.d))}</b><span>${lkEur(c.r.p)}</span></div>`).join('')}</div><div class="tot"><span>Alles zusammen</span><b>${lkEur(sum)}</b></div>`}
   else{const R=lkGrpRows();items=R.rows;h+=`<span class="pill">EURE GRUPPE</span><h2>${esc(R.T.n)}</h2><p class="sub">${R.pers} ${R.pers===1?'Person':'Personen'}</p><div class="lkg">${R.rows.map(L=>`<div class="it"><div class="im" data-hi="${L.i}"></div><b>${L.q}× ${esc(lkName(L.m.dn))}</b><small>${esc(L.s.join(' · '))}</small><span>${L.miss&&!L.sum?'–':lkEur(L.sum)}</span></div>`).join('')}</div><div class="tot"><span>Zusammen${R.pers?'<small>Ø '+lkEur(R.tot/R.pers)+' pro Person</small>':''}</span><b>${lkEur(R.tot)}</b></div>`}
   h+='<p class="hint">Preise laut Katalog · Stand '+esc(D&&D.stand||'')+'</p>';box.innerHTML=h;openOv(box);box.scrollTop=0;
   box.querySelectorAll('[data-hi]').forEach(async el=>{const i=+el.dataset.hi;el.setAttribute('style',phStyle(i));const p=IT[i][11];ensureSprite(p);const s=SPR.get(p);if(s&&s.url)el.style.backgroundImage=`url("${s.url}")`;else waitSprite(p,el);
@@ -3048,7 +3078,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-4';let lastChk=0;
+const APPV='2026-12-28-5';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
