@@ -1427,7 +1427,7 @@ $('#lrenbox').addEventListener('click',e=>{
 $('#lname').addEventListener('input',()=>{LIST.name=$('#lname').value.trim();saveList()});
 const today=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function listText(){
-  const S=SECS();let t=`Bestell-Liste ${lvName()} – ${today()}`;
+  const S=SECS();let t=`Bestell-Liste ${lvName()}`;
   if(LIST.name)t+=`\nvon ${LIST.name}`;
   for(const s of S){t+=`\n\n${s.lab.toUpperCase()} (${s.rows.length})`;
     for(const x of s.rows)t+=`\n${x.q} × ${x.nr}  ${x.d}${x.z?' ('+x.z+')':''}${katTxt(x)}${x.br?' ['+x.br+']':''}${x.dr?' [DRINGEND]':''}${x.ue?' [übernimmt '+x.ue+']':''}${x.n?' – '+x.n:''}`}
@@ -2655,7 +2655,7 @@ async function ordBuild1(oid,quiet){
         if(nt){ctx.fillStyle='#c25400';ctx.font=`bold 22px ${ORDFONT}`;ctx.fillText('⚠ '+nt,C[1],y+32)}
         ctx.fillStyle='#ddd';ctx.fillRect(M,y+12+(nt?32:0),W-2*M,1);y+=rh;k0++}
       pages.push({jpg:await ordJpg(cv),w:W,h:H})}}
-  const name=`Bestellung ${ortN(oid)} ${today().replace(/\./g,'-')}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
+  const name=`Bestellung ${ortN(oid)}.pdf`.replace(/[\\/:*?"<>|]/g,'-');
   const e={sig,file:new File([ordPdf(pages)],name,{type:'application/pdf'}),n:pages.length,c:rows.length};
   if(sig===ordSig(ordRows(oid)))ORDC.set(oid,e);return e;
 }
@@ -2694,12 +2694,12 @@ function ordStart(){
   openOv($('#ordw'));
 }
 function ordSend(oid){
-  ordGo([oid],'',`Bestellung ${ortN(oid)} ${today()}`)}
+  ordGo([oid],'',`Bestellung ${ortN(oid)}`)}
 $('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordSend(id),80)});
 /* „Teilen“: Text wie bisher – und die Katalogseiten jeder Liste mit offenen „Fehlt“-Einträgen als PDF dazu */
 function ordTeilen(text){
   const oids=LVW>=0?(ordRows(LVW).length?[LVW]:[]):ordLists().map(x=>x.id);
-  if(oids.length){ordGo(oids,'',`Bestell-Liste ${lvName()} ${today()}`);return}
+  if(oids.length){ordGo(oids,'',`Bestell-Liste ${lvName()}`);return}
   (async()=>{if(navigator.share){try{await navigator.share({title:'Bestell-Liste',text});return}catch(e){if(e&&e.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}})();
 }
@@ -3010,7 +3010,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-1';let lastChk=0;
+const APPV='2026-12-28-2';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
