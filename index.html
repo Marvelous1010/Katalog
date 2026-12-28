@@ -249,7 +249,6 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 </div>
 <div id="ordok" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordokt"><div class="sh"><div class="shh"><h2 id="ordokt">Bestellung fertig</h2><button class="x" data-close>Schließen</button></div><p id="ordokx" class="agin"></p><button id="ordgo" class="agtry">Jetzt senden</button></div></div>
 <div id="katz" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="katzh"><div class="sh"><div class="shh"><h2 id="katzh">Neu zuordnen</h2><button class="x" data-close>Schließen</button></div><p class="agin"><span id="katzi"></span><br><b id="katzt"></b><br>Welche Zeile ist gemeint?</p><div id="katzl"></div></div></div>
-<div id="ordw" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ordt"><div class="sh"><div class="shh"><h2 id="ordt">Bestellung</h2><button class="x" data-close>Schließen</button></div><p class="agin">Für welche Liste soll die Bestellung erstellt werden?</p><div id="ordl"></div></div></div>
 <div id="ag" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="agt"><div class="sh" id="agsh"></div></div>
 <div id="agtip" class="agtip" hidden role="dialog" aria-label="Hinweis zur Anleitung"><b>Neu hier?</b>Hier oben findest du die Anleitung – alle Funktionen in kurzen Schritten.<div class="r"><button id="agtno">Später</button><button id="agtgo">Ansehen</button></div></div>
 <div id="toc" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="toctitle">
@@ -693,7 +692,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
     <button id="lcpy" class="lshr" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg>In andere Liste übernehmen</button>
     <div id="lrenbox" class="obox" hidden></div>
     <div id="litems"></div>
-    <div id="lacts" class="acts" style="margin-top:16px"><button id="lshare">Teilen</button><button id="lprint">Drucken / PDF</button><button id="lorder" class="ord">Bestellung senden</button></div>
+    <div id="lacts" class="acts one" style="margin-top:16px"><button id="lorder" class="ord">Teilen / Bestellen</button><button id="lprint">Drucken / PDF</button></div>
     <button id="lclear" class="off danger">Liste leeren</button>
   </div>
 </div>
@@ -1477,7 +1476,6 @@ function listPdf(){
   out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
   return new Blob([out],{type:'application/pdf'});
 }
-$('#lshare').addEventListener('click',()=>ordTeilen(listText()));   /* Text + Katalogseiten (order.js) */
 $('#lprint').addEventListener('click',async()=>{
   const blob=listPdf(),name=`Bestellliste ${LVW>=0?ortN(LVW):'Alle'} ${today().replace(/\./g,'-')}.pdf`,file=new File([blob],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Bestell-Liste'});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -2508,9 +2506,9 @@ const AGCH=[
    ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
    ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
    ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
-   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. ${agP('Teilen')} schickt dieselben Seiten. Die Mail selbst bleibt leer, alles steht im PDF.`],
+   ['Teilen / Bestellen',`${agP('Teilen / Bestellen')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. Bei „Alle“ kommt für jede Liste eine eigene PDF. Die Mail selbst bleibt leer, alles steht im PDF.`],
    ['Neuer Katalog',`Kommt ein neuer Katalog, gleicht die App alle Listen damit ab. Was sich geändert hat, ist orange markiert: ${agP('Übernehmen')} übernimmt einen neuen Namen, ${agP('Neu zuordnen')} wählt die passende Zeile, wenn es eine Variante nicht mehr gibt. Was nicht mehr im Katalog steht, kommt in der Bestellung mit Hinweis auf die Extra-Seite.`],
-   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Katalogseiten mit den Mengen als PDF, ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
+   ['Drucken, Leeren',`Ganz unten: ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
    go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
  {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
    ['Liste teilen',`In der Liste auf ${agP('Gemeinsam nutzen')}, Liste wählen und mit wem: Nur ich, Alle oder Ausgewählte. Änderungen sind bei allen sofort da – mit Name und Uhrzeit.`],
@@ -2538,7 +2536,7 @@ const AGCH=[
    ['Mitteilung kommt nicht?','App vom Home-Bildschirm starten, beim Hinweis oben „Einschalten“ tippen und erlauben. Sonst: iPhone-Einstellungen › Mitteilungen › Katalog.'],
    ['Etwas aus Versehen gelöscht?','Gleich unten auf „Rückgängig“ tippen. In gemeinsamen Listen liegt es außerdem im Papierkorb.'],
    ['Jedes Mal das Passwort?','Nein – nur beim ersten Start. Legst du die App neu auf den Home-Bildschirm, fragt sie noch einmal.'],
-   ['Liste an jemanden ohne App?','In der Liste „Teilen“ (Katalogseiten als PDF) oder „Drucken / PDF“ tippen.'],
+   ['Liste an jemanden ohne App?','In der Liste „Teilen / Bestellen“ (Katalogseiten als PDF) oder „Drucken / PDF“ tippen.'],
    ['Ist die App aktuell?','Updates kommen von selbst. Fehlt etwas: App ganz schließen (nach oben wischen) und neu öffnen.']]}];
 let AGCUR=-1,AGGO=[];
 function agSeen(){try{const a=JSON.parse(LS.get(AGSEEN)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
@@ -2603,7 +2601,7 @@ addEventListener('scroll',()=>{if(window.scrollY>80)agTipHide(true)},{passive:tr
 setTimeout(agTipTry,2500);
 
 /* ===== Bestellung: Original-Katalogseiten mit der Menge in „Bestell-Menge“ (nur offene „Fehlt“-Einträge) =====
-   Geht bei „Bestellung senden“ UND bei „Teilen“ mit raus. Die PDF wird im Hintergrund vorbereitet, solange die Liste offen ist –
+   Geht bei „Teilen / Bestellen“ raus. Die PDF wird im Hintergrund vorbereitet, solange die Liste offen ist –
    so öffnet sich das Teilen-Menü sofort. Ist sie noch nicht fertig, kommt nach dem Erstellen „Jetzt senden“ (das iPhone verlangt dafür einen frischen Tipp). */
 const ORDX=[[386.0,441.3],[814.4,869.7]],ORDH=79.5,ORDBLUE='#1236b8',ORDFONT='-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif';
 const ORDC=new Map();let ordBusy=false,ordWarmT=0,ordJob=Promise.resolve();
@@ -2675,7 +2673,7 @@ function ordReady(es,text,title){
   openOv($('#ordok'));
 }
 $('#ordgo').addEventListener('click',()=>{const o=ORDOK;if(!o)return;closeOv();ordShare(o.files,o.text,o.title)});
-/* gemeinsamer Weg für „Bestellung senden“ und „Teilen“ */
+/* PDFs erstellen und teilen */
 async function ordGo(oids,text,title){
   const fr=oids.map(ordFresh).filter(f=>!f||!f.none);
   if(fr.length&&fr.every(Boolean)){if(!(await ordShare(fr.map(f=>f.file),text,title)))ordReady(fr,text,title);return}
@@ -2683,23 +2681,12 @@ async function ordGo(oids,text,title){
   try{const es=[];for(const oid of oids){const e=await ordBuild(oid,false);if(e)es.push(e)}
     $('#toast').hidden=true;if(es.length)ordReady(es,text,title)}
   catch(e){toast('Die Bestellung konnte nicht erstellt werden. Bitte Internet prüfen und nochmal versuchen.')}
-  finally{ordBusy=false;if(btn){btn.disabled=false;btn.textContent='Bestellung senden'}}
+  finally{ordBusy=false;if(btn){btn.disabled=false;btn.textContent='Teilen / Bestellen'}}
 }
-function ordStart(){
-  if(LVW>=0){if(!ordRows(LVW).length){toast('Keine offenen „Fehlt“-Einträge auf dieser Liste');return}ordSend(LVW);return}
-  const ls=ordLists();
-  if(!ls.length){toast('Keine offenen „Fehlt“-Einträge zum Bestellen');return}
-  if(ls.length===1){ordSend(ls[0].id);return}
-  $('#ordl').innerHTML=ls.map(x=>`<button class="ordb" data-oid="${x.id}"><b>${esc(x.n)}</b><span>${x.c} Artikel</span></button>`).join('');
-  openOv($('#ordw'));
-}
-function ordSend(oid){
-  ordGo([oid],'',`Bestellung ${ortN(oid)}`)}
-$('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordSend(id),80)});
-/* „Teilen“: Text wie bisher – und die Katalogseiten jeder Liste mit offenen „Fehlt“-Einträgen als PDF dazu */
+/* „Teilen / Bestellen“: Katalogseiten jeder Liste mit offenen „Fehlt“-Einträgen als PDF, ohne Text. Nur wenn es keine gibt: Liste als Text */
 function ordTeilen(text){
   const oids=LVW>=0?(ordRows(LVW).length?[LVW]:[]):ordLists().map(x=>x.id);
-  if(oids.length){ordGo(oids,'',`Bestell-Liste ${lvName()}`);return}
+  if(oids.length){ordGo(oids,'','Bestellung '+oids.map(ortN).join(', '));return}
   (async()=>{if(navigator.share){try{await navigator.share({title:'Bestell-Liste',text});return}catch(e){if(e&&e.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}})();
 }
@@ -2727,7 +2714,7 @@ function ordPdf(pages){
   put(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-$('#lorder').addEventListener('click',ordStart);
+$('#lorder').addEventListener('click',()=>ordTeilen(listText()));
 
 /* Strichcode (EAN-13 / UPC-A) im Kamerabild oder Foto lesen – läuft komplett auf dem Handy, auch offline.
    Liest das Bild auf vielen Linien in mehreren Winkeln, sucht die Kanten der Striche und prüft am Ende die Prüfziffer. */
@@ -3010,7 +2997,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-2';let lastChk=0;
+const APPV='2026-12-28-3';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
