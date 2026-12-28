@@ -2508,9 +2508,9 @@ const AGCH=[
    ['So kommt etwas drauf',`Artikel antippen oder ${agP('+ Liste')}: Filiale wählen, dann <b>Fehlt</b>, <b>Überlegen</b> oder <b>Holen aus …</b>, Menge und Notiz – fertig mit „Auf die Liste“.`],
    ['Auf der Liste','Oben hat jede Filiale ihre Liste, „Alle“ zeigt alles zusammen. Kreis links antippen = erledigt, die Menge mit − und + ändern.'],
    ['Eintrag antippen',`Menge, Art oder Notiz ändern, ${agP('Dringend')} markieren, in eine andere Filiale verschieben oder entfernen.`],
-   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. Auch ${agP('Teilen')} hängt diese Seiten immer mit an.`],
+   ['Bestellung senden',`${agP('Bestellung senden')} macht aus allen offenen „Fehlt“-Einträgen die Original-Katalogseiten mit der Menge in „Bestell-Menge“ – zum Verschicken per Mail oder WhatsApp. ${agP('Teilen')} schickt dieselben Seiten. Die Mail selbst bleibt leer, alles steht im PDF.`],
    ['Neuer Katalog',`Kommt ein neuer Katalog, gleicht die App alle Listen damit ab. Was sich geändert hat, ist orange markiert: ${agP('Übernehmen')} übernimmt einen neuen Namen, ${agP('Neu zuordnen')} wählt die passende Zeile, wenn es eine Variante nicht mehr gibt. Was nicht mehr im Katalog steht, kommt in der Bestellung mit Hinweis auf die Extra-Seite.`],
-   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Liste als Text (mit den Katalogseiten), ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
+   ['Teilen, Drucken, Leeren',`Ganz unten: ${agP('Teilen')} schickt die Katalogseiten mit den Mengen als PDF, ${agP('Drucken / PDF')} macht ein PDF, „Liste leeren“ fragt vorher nach. Aus Versehen gelöscht? Kurz „Rückgängig“ tippen.`]],
    go:()=>[['Meine Liste öffnen',()=>agTab('#tlist')]]},
  {k:'team',t:'Gemeinsam arbeiten',d:'Teilen, Übernehme ich, Dringend',s:()=>[
    ['Liste teilen',`In der Liste auf ${agP('Gemeinsam nutzen')}, Liste wählen und mit wem: Nur ich, Alle oder Ausgewählte. Änderungen sind bei allen sofort da – mit Name und Uhrzeit.`],
@@ -2538,7 +2538,7 @@ const AGCH=[
    ['Mitteilung kommt nicht?','App vom Home-Bildschirm starten, beim Hinweis oben „Einschalten“ tippen und erlauben. Sonst: iPhone-Einstellungen › Mitteilungen › Katalog.'],
    ['Etwas aus Versehen gelöscht?','Gleich unten auf „Rückgängig“ tippen. In gemeinsamen Listen liegt es außerdem im Papierkorb.'],
    ['Jedes Mal das Passwort?','Nein – nur beim ersten Start. Legst du die App neu auf den Home-Bildschirm, fragt sie noch einmal.'],
-   ['Liste an jemanden ohne App?','In der Liste „Teilen“ (als Text) oder „Drucken / PDF“ tippen.'],
+   ['Liste an jemanden ohne App?','In der Liste „Teilen“ (Katalogseiten als PDF) oder „Drucken / PDF“ tippen.'],
    ['Ist die App aktuell?','Updates kommen von selbst. Fehlt etwas: App ganz schließen (nach oben wischen) und neu öffnen.']]}];
 let AGCUR=-1,AGGO=[];
 function agSeen(){try{const a=JSON.parse(LS.get(AGSEEN)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
@@ -2693,13 +2693,13 @@ function ordStart(){
   $('#ordl').innerHTML=ls.map(x=>`<button class="ordb" data-oid="${x.id}"><b>${esc(x.n)}</b><span>${x.c} Artikel</span></button>`).join('');
   openOv($('#ordw'));
 }
-function ordSend(oid){const c=ordRows(oid).length;
-  ordGo([oid],`Bestellung ${ortN(oid)} – ${today()}${LIST.name?'\nvon '+LIST.name:''}\n${c} ${c===1?'Artikel':'Artikel'} – die Katalogseiten mit den Mengen sind im Anhang.`,`Bestellung ${ortN(oid)} ${today()}`)}
+function ordSend(oid){
+  ordGo([oid],'',`Bestellung ${ortN(oid)} ${today()}`)}
 $('#ordw').addEventListener('click',e=>{const b=e.target.closest('[data-oid]');if(!b)return;const id=+b.dataset.oid;closeOv();setTimeout(()=>ordSend(id),80)});
 /* „Teilen“: Text wie bisher – und die Katalogseiten jeder Liste mit offenen „Fehlt“-Einträgen als PDF dazu */
 function ordTeilen(text){
   const oids=LVW>=0?(ordRows(LVW).length?[LVW]:[]):ordLists().map(x=>x.id);
-  if(oids.length){ordGo(oids,text,`Bestell-Liste ${lvName()} ${today()}`);return}
+  if(oids.length){ordGo(oids,'',`Bestell-Liste ${lvName()} ${today()}`);return}
   (async()=>{if(navigator.share){try{await navigator.share({title:'Bestell-Liste',text});return}catch(e){if(e&&e.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(text);toast('Liste kopiert – jetzt einfügen')}catch(e){toast('Teilen geht hier leider nicht')}})();
 }
@@ -3010,7 +3010,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-22-1';let lastChk=0;
+const APPV='2026-12-28-1';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
