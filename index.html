@@ -234,6 +234,7 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 </div>
 <div id="looks" class="lkpg" hidden><header class="top" id="lkhead"></header><main id="lkmain"></main></div>
 <div id="lkbar" class="lkbar" hidden></div>
+<div id="mlbar" class="lkbar mlbar" hidden><div class="sum"><small>Artikel antippen</small><b>zum Look hinzufügen</b></div><button class="r" id="mldone">Fertig (0)</button></div>
 <div id="lkcv" class="lkcv" hidden role="dialog" aria-modal="true" aria-label="Ansicht für Kunden"></div>
 <div id="lkadd" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="lkaddt">
   <div class="sh">
@@ -275,6 +276,12 @@ mark{background:#ffe066;color:#151515;border-radius:3px;padding:0 1px}
 .lkseg button.on{background:#fff;color:var(--red)}
 .lkback{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:10px;width:38px;height:38px;font-size:26px;line-height:1;font-weight:700;flex:none;margin:2px 0}
 .lkact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 16px}
+.lkbig.mlnew{width:100%;margin:-4px 0 2px;border-color:var(--red);color:var(--red)}
+.lktile.mladd2{display:flex;align-items:center;justify-content:center;min-height:148px;border-style:dashed;color:var(--red);font-weight:800;font-size:15px}
+.mlname{width:100%;height:50px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font-size:16px;font-weight:700;margin:2px 0 14px;background:var(--card);color:var(--ink);box-sizing:border-box}
+.mlby{display:block;font-size:11.5px;color:var(--mute);margin-top:1px}
+.pk-wrap{margin:0 0 6px}
+.mlbar .sum b{font-size:14px;font-weight:650}
 .lkbig{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 12px;text-align:left;font-weight:800;font-size:16px;color:var(--ink);display:flex;flex-direction:column;gap:4px}
 .lkbig svg{width:28px;height:28px;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lkbig small{font-weight:500;font-size:13px;color:var(--mute)}
@@ -1152,7 +1159,7 @@ function openDetail(i,focus){
   if(focus)requestAnimationFrame(()=>$('#lbx').scrollIntoView({block:'center'}));
 }
 function waitSprite(p,el){let n=0;const t=setInterval(()=>{const s=SPR.get(p);if(s&&s.url){el.style.backgroundImage=`url("${s.url}")`;clearInterval(t)}else if(++n>60)clearInterval(t)},100)}
-function onCard(e){const ph=e.target.closest('.card .ph');if(ph){openZoom(+ph.closest('.card').dataset.i);return}const a=e.target.closest('.add');if(a){openDetail(+a.dataset.add,true);return}if(e.target.closest('.orig')){openViewer(+e.target.closest('.orig').dataset.p,-1);return}const c=e.target.closest('.card');if(c)openDetail(+c.dataset.i)}
+function onCard(e){if(typeof MLADD!=='undefined'&&MLADD){const mc=e.target.closest('.card');if(mc){mlAddPick(+mc.dataset.i);return}}const ph=e.target.closest('.card .ph');if(ph){openZoom(+ph.closest('.card').dataset.i);return}const a=e.target.closest('.add');if(a){openDetail(+a.dataset.add,true);return}if(e.target.closest('.orig')){openViewer(+e.target.closest('.orig').dataset.p,-1);return}const c=e.target.closest('.card');if(c)openDetail(+c.dataset.i)}
 $('#list').addEventListener('click',onCard);$('#res').addEventListener('click',onCard);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('card'))openDetail(+e.target.dataset.i)});
 $('#dorig').addEventListener('click',()=>{const i=CUR;if(IT[i][15]){const ea=eaBy(IT[i][15]);if(ea&&ea.own!==SY.uid){const b=$('#dorig');if(b.dataset.c!==ea.id){b.dataset.c=ea.id;b.textContent='Wirklich für alle löschen?';setTimeout(()=>{if(b.dataset.c===ea.id){b.dataset.c='';if(CUR===i&&!$('#det').hidden)b.textContent='Artikel löschen'}},4000);return}b.dataset.c='';eaDelete(ea.id);return}eaEdit(IT[i][15]);return}openViewer(IT[i][11],i)});
@@ -2051,6 +2058,22 @@ async function syRun(){
       {const t=[],now=Date.now();for(const id in E){const r=await syDec(E[id]);if(!r||!r.del)continue;if(r.a&&r.ts>now-7*864e5&&eaVis(r.a)&&!eaBy(id))t.push({id,a:r.a,ts:r.ts,by:r.by});else if(r.ts<now-30*864e5&&r.own===SY.uid){syPut('/e/'+id,null).catch(()=>{});fetch(syUrlP(id),{method:'DELETE'}).catch(()=>{})}}
         t.sort((a,b)=>b.ts-a.ts);EATR=t;const tb=$('#toceatr');if(tb){tb.hidden=!t.length;tb.querySelector('em').textContent=t.length+' Artikel'}if(!$('#eatr').hidden)eatrRender()}
       if(eaCh){eaSave();eaApply()}if(eaNew)toast(eaNew===1?`Neuer eigener Artikel von ${eaWho}`:`${eaNew} neue eigene Artikel`)}
+    /* eigene Looks: wie eigene Artikel – nur der Ersteller ändert, sichtbar für alle oder Ausgewählte */
+    {const ML=CL.ml||{};let mlCh=false,mlNewN=0,mlWho='';const mids=new Set([...Object.keys(ML),...MYLK.looks.map(L=>L.id)]);
+      for(const id of mids){const rr=ML[id]?await syDec(ML[id]):null;let l=mlBy(id);
+        if(l&&l.dirty&&(!rr||l.ts>=rr.ts)){const shared=l.sh==='all'||Array.isArray(l.sh)&&l.sh.length;
+          if(!shared&&!rr&&!l.del){delete l.dirty;mlCh=true;continue}
+          try{if(l.del)await syPut('/ml/'+id,(rr||shared)?await syEnc({del:1,ts:l.ts,own:l.own}):null);
+            else if(!shared)await syPut('/ml/'+id,rr?await syEnc({del:1,ts:l.ts,own:l.own}):null);
+            else{const a={id:l.id,own:l.own,by:me,name:l.name,items:l.items,sh:l.sh};await syPut('/ml/'+id,await syEnc({a,ts:l.ts}))}
+            delete l.dirty;if(l.del)MYLK.looks=MYLK.looks.filter(x=>x!==l);mlCh=true}catch(e){}
+        }else if(rr&&(!l||rr.ts>l.ts)){
+          if(rr.del||!rr.a||!mlVis(rr.a)){if(l&&l.own!==SY.uid||l&&rr.del){MYLK.looks=MYLK.looks.filter(x=>x!==l);mlCh=true}}
+          else{const a=Object.assign({},rr.a,{ts:rr.ts});if(l)MYLK.looks[MYLK.looks.indexOf(l)]=a;else{MYLK.looks.push(a);if(a.own!==SY.uid){mlNewN++;mlWho=a.by||'Kollege'}}mlCh=true}
+        }}
+      for(const l of MYLK.looks.slice())if(l.own!==SY.uid&&!l.dirty&&(!ML[l.id]||!mlVis(l))){MYLK.looks=MYLK.looks.filter(x=>x!==l);mlCh=true}
+      if(mlCh){mlSave();if(!lkEl('looks').hidden&&(LKS.view==='home'||LKS.view==='mylook'))lkRender()}
+      if(mlNewN)toast(mlNewN===1?`Neuer Look von ${mlWho}`:`${mlNewN} neue Looks`)}
     sySave();
     if(trCh&&!touched&&!$('#lst').hidden)renderList();
     if(pushed&&!touched){LS.set(LKEY,JSON.stringify(LIST));if(!$('#lst').hidden)renderList()}
@@ -2485,6 +2508,8 @@ const LKICO={dice:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height=
 function lkUnobs(root){root.querySelectorAll('[data-lo]').forEach(el=>{cio.unobserve(el);SEEN.delete(el)})}
 function lkRender(){const v=LKS.view,main=lkEl('lkmain'),bar=lkEl('lkbar');bar.hidden=true;lkUnobs(main);
   if(v==='home'){lkHead('Looks',false,true);const D2=lkData(),G=LKS.G;let h=`<div class="lkact"><button class="lkbig red" id="lkrnd">${LKICO.dice}Überrasch mich<small>Zufalls-Look für ${LKGN[G]}</small></button><button class="lkbig" id="lkgrp">${LKICO.people}Gruppe planen<small>für mehrere Leute</small></button></div>`;
+    h+=`<button class="lkbig mlnew" id="lknew">+ Eigenen Look erstellen<small>Artikel aus dem Katalog zusammenstellen und speichern</small></button>`;
+    const my=mlMine();if(my.length)h+=`<h3 class="lkh">Meine Looks</h3><div class="lkgrid">`+my.map(mlTile).join('')+`<button class="lktile mladd2" id="lknew2">+ Neuer Look</button></div>`;
     for(const c of LKCAT){const ts=D2.th.filter(T=>T.cat===c).map(T=>({T,a:lkAvail(T,G)})).filter(x=>x.a.ok);if(!ts.length)continue;
       h+=`<h3 class="lkh">${esc(c)}</h3><div class="lkgrid">`+ts.map(({T,a})=>{const pic=(a.o.kostum.find(m=>m.ph)||LKSLOT.map(([s])=>a.o[s].find(m=>m.ph)).find(Boolean)||a.o.kostum[0]);
         return `<button class="lktile" data-th="${T.id}">${pic?lkThumb(pic.i0,'im'):'<div class="im"></div>'}<span class="t"><b>${esc(lkTn(T,G))}</b><span>${a.n} ${a.n===1?'Artikel':'Artikel'}${a.o.kostum.length?'':' · nur Zubehör'}</span></span></button>`}).join('')+'</div>'}
@@ -2502,6 +2527,8 @@ function lkRender(){const v=LKS.view,main=lkEl('lkmain'),bar=lkEl('lkbar');bar.h
     main.innerHTML=h;const sum=Object.values(cur).reduce((a,c)=>a+(isFinite(c.r.p)?c.r.p:0),0),miss=Object.values(cur).some(c=>!isFinite(c.r.p));
     bar.innerHTML=`<div class="sum"><small>${Object.keys(cur).length} Teile${miss?' (ohne Preis)':''}</small><b>${lkEur(sum)}</b></div><button class="o" id="lkcv1">Kunde zeigen</button><button class="r" id="lkadd1">Alles auf Liste</button>`;bar.hidden=!Object.keys(cur).length}
   else if(v==='grp')lkGrpRender();
+  else if(v==='mylook')mlView();
+  else if(v==='myedit')mlEditView();
   lkObs(main)}
 /* Gruppe planen */
 const LKPREF=['kostum','kopf','gesicht','extra','haare','beine'];
@@ -2541,7 +2568,9 @@ function lkGrpRender(){const g=LKS.grp,T=lkTheme(g.th),D2=lkData();lkHead('Grupp
 function lkCv(kind){const box=lkEl('lkcv');let h='<button class="x" data-close>Schließen</button>',items=[];
   if(kind==='look'){const {T,cur}=lkCur();const ko=cur.kostum;items=Object.values(cur);const sum=items.reduce((a,c)=>a+(isFinite(c.r.p)?c.r.p:0),0);
     h+=`<span class="pill">DEIN LOOK</span><h2>${esc(lkTn(T,LKS.G))}</h2><p class="sub">${LKGN[LKS.G]}${ko&&ko.r.s?' · Größe '+esc(ko.r.s):''}</p><div class="lkg">${items.map(c=>`<div class="it"><div class="im" data-hi="${c.r.i}"></div><b>${esc(lkName(c.m.d))}</b><span>${lkEur(c.r.p)}</span></div>`).join('')}</div><div class="tot"><span>Alles zusammen</span><b>${lkEur(sum)}</b></div>`}
-  else{const R=lkGrpRows();items=R.rows;h+=`<span class="pill">EURE GRUPPE</span><h2>${esc(R.T.n)}</h2><p class="sub">${R.pers} ${R.pers===1?'Person':'Personen'}</p><div class="lkg">${R.rows.map(L=>`<div class="it"><div class="im" data-hi="${L.i}"></div><b>${L.q}× ${esc(lkName(L.m.dn))}</b><small>${esc(L.s.join(' · '))}</small><span>${L.miss&&!L.sum?'–':lkEur(L.sum)}</span></div>`).join('')}</div><div class="tot"><span>Zusammen${R.pers?'<small>Ø '+lkEur(R.tot/R.pers)+' pro Person</small>':''}</span><b>${lkEur(R.tot)}</b></div>`}
+  else if(kind==='grp'){const R=lkGrpRows();items=R.rows;h+=`<span class="pill">EURE GRUPPE</span><h2>${esc(R.T.n)}</h2><p class="sub">${R.pers} ${R.pers===1?'Person':'Personen'}</p><div class="lkg">${R.rows.map(L=>`<div class="it"><div class="im" data-hi="${L.i}"></div><b>${L.q}× ${esc(lkName(L.m.dn))}</b><small>${esc(L.s.join(' · '))}</small><span>${L.miss&&!L.sum?'–':lkEur(L.sum)}</span></div>`).join('')}</div><div class="tot"><span>Zusammen${R.pers?'<small>Ø '+lkEur(R.tot/R.pers)+' pro Person</small>':''}</span><b>${lkEur(R.tot)}</b></div>`}
+  else if(kind==='my'){const L=mlBy(MLVID),res=mlRes(L||{items:[]});const sum=mlSum(res);
+    h+=`<span class="pill">LOOK</span><h2>${esc(L&&L.name||'Look')}</h2><p class="sub">${res.length} ${res.length===1?'Teil':'Teile'}</p><div class="lkg">${res.map(x=>`<div class="it"><div class="im" data-hi="${x.i}"></div><b>${esc(lkName(IT[x.i][1]))}</b>${x.row&&x.row.s?'<small>Größe '+esc(x.row.s)+'</small>':''}<span>${x.row&&isFinite(x.row.p)?lkEur(x.row.p):'–'}</span></div>`).join('')}</div><div class="tot"><span>Alles zusammen</span><b>${lkEur(sum)}</b></div>`}
   h+='<p class="hint">Preise laut Katalog · Stand '+esc(D&&D.stand||'')+'</p>';box.innerHTML=h;openOv(box);box.scrollTop=0;
   box.querySelectorAll('[data-hi]').forEach(async el=>{const i=+el.dataset.hi;el.setAttribute('style',phStyle(i));const p=IT[i][11];ensureSprite(p);const s=SPR.get(p);if(s&&s.url)el.style.backgroundImage=`url("${s.url}")`;else waitSprite(p,el);
     try{const u=await hiPhoto(i);if(u){const im=new Image();im.onload=()=>{el.removeAttribute('style');el.style.backgroundImage=`url("${u}")`;el.classList.add('hi')};im.src=u}}catch(e){}})}
@@ -2561,7 +2590,7 @@ function lkAddGo(){const rows=LKA.rows.filter(x=>x.q);if(!rows.length)return;con
 lkEl('looks').addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('#lkback')){lkBack();return}
   if((b=t.closest('.lkseg button'))){LKS.G=b.dataset.g;LS.set('katalog-lk-g',LKS.G);if(LKS.view==='look')lkStart(LKS.th,false);lkRender();return}
-  if((b=t.closest('.lktile'))){lkStart(b.dataset.th,false);lkGo('look');return}
+  if((b=t.closest('.lktile[data-th]'))){lkStart(b.dataset.th,false);lkGo('look');return}
   if(t.closest('#lkrnd')||t.closest('#lkagain')){const D2=lkData(),ok=D2.th.filter(T=>{const a=lkAvail(T,LKS.G);return a.ok&&a.o.kostum.length});const L=ok.length?ok:D2.th.filter(T=>lkAvail(T,LKS.G).ok);
     let T=L[Math.floor(Math.random()*L.length)];if(L.length>1&&T.id===LKS.th&&LKS.rnd)T=L[(L.indexOf(T)+1)%L.length];lkStart(T.id,true);if(LKS.view==='look')lkRender();else lkGo('look');return}
   if(t.closest('#lkgrp')){lkGrpInit(LKS.th||'pirat');lkGo('grp');return}
@@ -2571,6 +2600,12 @@ lkEl('looks').addEventListener('click',e=>{const t=e.target;let b;
   if((b=t.closest('.lkmore [data-add]'))){const s=b.dataset.add;LKS.on.push(s);LKS.on.sort((a,c)=>LKSLOT.findIndex(x=>x[0]===a)-LKSLOT.findIndex(x=>x[0]===c));if(LKS.pick[s]===undefined)LKS.pick[s]=0;lkRender();return}
   if((b=t.closest('.lksize [data-sz]'))){LKS.sz.kostum=b.dataset.sz;LS.set('katalog-lk-sz-'+LKS.G,b.dataset.sz);lkRender();return}
   if((b=t.closest('[data-sz2]'))){LKS.sz[b.closest('.lkslot').dataset.s]=b.dataset.sz2;lkRender();return}
+  if(t.closest('#lknew')||t.closest('#lknew2')){mlNew();return}
+  if((b=t.closest('.lktile[data-ml]'))){mlOpenView(b.dataset.ml);return}
+  if(t.closest('#mladdart')){if($('#mlname'))MLED.name=$('#mlname').value;mlAddStart();return}
+  if(t.closest('[data-mlrm]')){const sl=t.closest('.lkslot');if(sl)MLED.items=MLED.items.filter(x=>mlKey(x)!==sl.dataset.mk);lkRender();return}
+  if((b=t.closest('[data-mlsz]'))){const sl=b.closest('.lkslot');mlSetSize(sl.dataset.mk,b.dataset.mlsz);return}
+  if((b=t.closest('#mlpick [data-pm],#mlpick [data-pu]'))){pickClick(lkEl('mlpick'),e,v=>{MLED.sh=v});return}
   if((b=t.closest('.lkslb'))){openDetail(+b.dataset.i);return}
   if((b=t.closest('.lksum .ln'))){openDetail(+b.dataset.i);return}
   if((b=t.closest('[data-on]'))){const g=LKS.grp;g.on[b.dataset.on]=!g.on[b.dataset.on];lkRender();return}
@@ -2580,7 +2615,12 @@ lkEl('looks').addEventListener('change',e=>{if(e.target.id==='lkgth'){lkGrpInit(
 lkEl('lkbar').addEventListener('click',e=>{const t=e.target;
   if(t.closest('#lkcv1'))lkCv('look');else if(t.closest('#lkcv2'))lkCv('grp');
   else if(t.closest('#lkadd1')){const {T,cur}=lkCur();lkAddOpen(Object.values(cur).map(c=>({i:c.r.i,q:1})),'Look '+T.n)}
-  else if(t.closest('#lkadd2')){const R=lkGrpRows();lkAddOpen(lkFlat(R),`Gruppe ${R.T.n} (${R.pers} Pers.)`)}});
+  else if(t.closest('#lkadd2')){const R=lkGrpRows();lkAddOpen(lkFlat(R),`Gruppe ${R.T.n} (${R.pers} Pers.)`)}
+  else if(t.closest('#mlcv'))lkCv('my');
+  else if(t.closest('#mled'))mlEditOpen(MLVID);
+  else if(t.closest('#mladd')){const L=mlBy(MLVID);if(L){const res=mlRes(L);lkAddOpen(res.map(x=>({i:x.i,q:1})),'Look '+(L.name||''))}}
+  else if(t.closest('#mlsave'))mlSaveLook();
+  else if(t.closest('#mldel'))mlDelLook();});
 lkEl('lkadd').addEventListener('click',e=>{const b=e.target.closest('#lkseg button,#lkvon button,.qs button,#lkgo');if(!b)return;
   if(b.id==='lkgo'){lkAddGo();return}
   if(b.dataset.t){LKA.t=b.dataset.t;lkAddUi();return}
@@ -2590,6 +2630,67 @@ document.addEventListener('click',e=>{if(e.target.closest('.oseg button')&&!lkEl
 lkEl('tlooks').addEventListener('click',()=>{if(!D)return;lkOpen()});
 lkEl('lkcv').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeOv()});
 
+
+
+/* ===== Eigene Looks: aus dem Katalog zusammengestellt, speicherbar und teilbar ===== */
+const MLKEY='katalog-mylooks-1';let MYLK={looks:[]};try{const _x=JSON.parse(LS.get(MLKEY)||'null');if(_x&&Array.isArray(_x.looks))MYLK=_x}catch(e){}
+let MLE=null,MLED={name:'',items:[],sh:''},MLVID=null,MLADD=false;
+function mlSave(){try{LS.set(MLKEY,JSON.stringify(MYLK));return true}catch(e){toast('Speicher voll');return false}}
+const mlBy=id=>MYLK.looks.find(L=>L.id===id);
+const mlVis=L=>L&&!L.del&&(L.own===SY.uid||L.sh==='all'||Array.isArray(L.sh)&&L.sh.includes(SY.uid));
+const mlMine=()=>MYLK.looks.filter(mlVis).sort((a,b)=>(b.ts||0)-(a.ts||0));
+const mlKey=x=>(x.nr||'')+'\u0001'+(x.d||'')+'\u0001'+(x.z||'');
+function mlFind(it){let i=IT.findIndex(t=>t[0]===it.nr&&t[1]===it.d&&(t[2]||'')===(it.z||''));
+  if(i<0&&it.nr)i=IT.findIndex(t=>t[0]===it.nr&&lkDn(t[1])===lkDn(it.d));
+  if(i<0)i=IT.findIndex(t=>t[1]===it.d&&(t[2]||'')===(it.z||''));return i}
+function mlResolve(it){const i0=mlFind(it);if(i0<0)return null;const m=lkData().models.find(mm=>mm.rows.some(rw=>rw.i===i0))||null;
+  let row;if(m)row=(it.sz&&m.rows.find(rw=>rw.s===it.sz))||m.rows.find(rw=>rw.i===i0)||m.rows[0];else row={i:i0,s:lkSizeOf(i0),p:lkPrice(IT[i0][6])};
+  return {it,i:row?row.i:i0,m,row,slot:m?m.sl:(lkSlotOf(lkTypeTok(it.d),it.d)||'extra')}}
+function mlRes(L){const out=[];for(const it of (L&&L.items||[])){const x=mlResolve(it);if(x)out.push(x)}
+  const ord=LKSLOT.map(([s])=>s);out.sort((a,b)=>ord.indexOf(a.slot)-ord.indexOf(b.slot));return out}
+const mlSum=res=>res.reduce((a,x)=>a+(x.row&&isFinite(x.row.p)?x.row.p:0),0);
+function mlTile(L){const res=mlRes(L),pic=res.find(x=>IT[x.i][12]>=0)||res[0],n=res.length,sum=mlSum(res),mine=L.own===SY.uid;
+  return `<button class="lktile" data-ml="${esc(L.id)}">${pic?lkThumb(pic.i,'im'):'<div class="im"></div>'}<span class="t"><b>${escw(L.name||'Look')}</b><span>${n} ${n===1?'Teil':'Teile'}${isFinite(sum)&&sum?' · '+lkEur(sum):''}</span>${mine?'':`<span class="mlby">von ${esc(L.by||'Kollege')}</span>`}</span></button>`}
+function mlCard(x,edit){const sizes=x.m?x.m.rows.filter(rw=>rw.s):[];
+  return `<div class="lkslot" data-mk="${esc(mlKey(x.it))}"><div class="lkslh"><b>${(LKSN[x.slot]||'Teil').toUpperCase()}</b>${edit?'<button class="lkx" data-mlrm aria-label="Entfernen">×</button>':''}</div>`+
+    `<div class="lkslb" data-i="${x.i}">${lkThumb(x.i)}<div class="lktx"><div class="lknm">${escw(IT[x.i][1])}</div><div class="lknr">${esc(String(IT[x.i][0]).replace(/(\d{3})(?=\d)/g,'$1 '))}${x.it.z?' · '+esc(x.it.z):''}</div></div><div class="lkpr">${x.row&&isFinite(x.row.p)?lkEur(x.row.p):'–'}</div></div>`+
+    (sizes.length>1?`<div class="lksz2">Größe ${sizes.map(rw=>`<button data-mlsz="${esc(rw.s)}" class="${x.row&&rw.s===x.row.s?'on':''}">${esc(rw.s)}</button>`).join('')}</div>`:'')+`</div>`}
+function mlView(){const L=mlBy(MLVID);if(!L){lkGo('home',true);return}const res=mlRes(L),mine=L.own===SY.uid;
+  lkHead(L.name||'Look',true,false);let h=mine?'':`<div class="lknote">Look von ${esc(L.by||'Kollege')} – du kannst ihn auf die Liste setzen.</div>`;
+  if(!res.length)h+=`<div class="lknote">Dieser Look hat keine Artikel mehr.</div>`;
+  for(const x of res)h+=mlCard(x,false);
+  lkEl('lkmain').innerHTML=h;const bar=lkEl('lkbar'),sum=mlSum(res),miss=res.some(x=>!x.row||!isFinite(x.row.p));
+  bar.hidden=false;bar.innerHTML=`<div class="sum"><small>${res.length} ${res.length===1?'Teil':'Teile'}${miss?' (ohne Preis)':''}</small><b>${lkEur(sum)}</b></div>`+
+    `<button class="o" id="mlcv">Kunde zeigen</button>`+(mine?`<button class="o" id="mled">Ändern</button>`:'')+`<button class="r" id="mladd">Alles auf Liste</button>`}
+function mlEditView(){lkHead(MLE?'Look ändern':'Eigener Look',true,false);const res=mlRes({items:MLED.items});
+  let h=`<input id="mlname" class="mlname" maxlength="48" placeholder="Name des Looks – z. B. Piraten-Crew" value="${esc(MLED.name||'')}" autocomplete="off">`+
+    `<button class="lkbig mlnew" id="mladdart">+ Artikel aus dem Katalog<small>Suchen oder scannen und antippen</small></button>`;
+  if(!res.length)h+=`<div class="lknote">Noch keine Artikel. Tippe oben auf „+ Artikel aus dem Katalog“.</div>`;
+  for(const x of res)h+=mlCard(x,true);
+  h+=`<h3 class="lkh">Wer darf den Look sehen?</h3><div id="mlpick" class="pk-wrap"></div>`;
+  lkEl('lkmain').innerHTML=h;pickRender(lkEl('mlpick'),MLED.sh||'');
+  const bar=lkEl('lkbar');bar.hidden=false;bar.innerHTML=`<div class="sum"><small>${res.length} ${res.length===1?'Teil':'Teile'}</small><b>${lkEur(mlSum(res))}</b></div>`+(MLE?`<button class="o" id="mldel">Löschen</button>`:'')+`<button class="r" id="mlsave">Speichern</button>`}
+function mlNew(){MLE=null;MLED={name:'',items:[],sh:''};lkGo('myedit')}
+function mlEditOpen(id){const L=mlBy(id);if(!L)return;MLE=id;MLED={name:L.name||'',items:(L.items||[]).map(x=>({...x})),sh:L.sh||''};lkGo('myedit')}
+function mlOpenView(id){MLVID=id;lkGo('mylook')}
+function mlAddStart(){MLADD=true;lkHide();$('#mlbar').hidden=false;mlBarUi();window.scrollTo(0,0);setTimeout(()=>{try{$('#q').focus()}catch(e){}},80);toast('Artikel antippen, dann „Fertig“')}
+function mlAddPick(i){if(i<0||!IT[i]||!MLED)return;const it={nr:IT[i][0],d:IT[i][1],z:IT[i][2]||'',sz:lkSizeOf(i)||''};
+  if(MLED.items.some(x=>mlKey(x)===mlKey(it))){toast('Ist schon im Look');return}
+  MLED.items.push(it);mlBarUi();toast('Hinzugefügt: '+lkName(IT[i][1]).slice(0,42))}
+function mlBarUi(){const b=$('#mldone');if(b)b.textContent=`Fertig (${MLED?MLED.items.length:0})`}
+function mlAddDone(){MLADD=false;$('#mlbar').hidden=true;lkOpen();LKS.view='myedit';LKS.hist=['home'];lkRender()}
+function mlSetSize(k,sz){if(MLED&&!lkEl('looks').hidden&&LKS.view==='myedit'){const it=MLED.items.find(x=>mlKey(x)===k);if(it){it.sz=sz;lkRender()}return}
+  const L=mlBy(MLVID);if(L){const it=(L.items||[]).find(x=>mlKey(x)===k);if(it){it.sz=sz;if(L.own===SY.uid){L.ts=Date.now();L.dirty=1;mlSave();if(typeof sySoon==='function')sySoon()}mlView()}}}
+function mlSaveLook(){const name=($('#mlname').value||'').trim();if(!name){toast('Bitte einen Namen eingeben');$('#mlname').focus();return}
+  if(!MLED.items.length){toast('Bitte mindestens einen Artikel hinzufügen');return}
+  let L=MLE?mlBy(MLE):null;if(!L){L={id:rid(14),own:SY.uid,by:(LIST.name||'').trim()};MYLK.looks.push(L)}
+  L.name=name.slice(0,48);L.items=MLED.items.map(x=>({nr:x.nr,d:x.d,z:x.z||'',sz:x.sz||''}));L.sh=MLED.sh||'';L.ts=Date.now();L.dirty=1;
+  if(!mlSave())return;if(typeof syInit==='function')syInit().then(ok=>{if(ok){if(typeof syConnect==='function')syConnect();if(typeof sySoon==='function')sySoon(0)}});
+  MLVID=L.id;MLE=null;lkGo('mylook');toast('Look gespeichert')}
+let mlDelT=0;
+function mlDelLook(){if(!MLE)return;const b=$('#mldel');if(mlDelT!==1){mlDelT=1;b.textContent='Wirklich löschen?';setTimeout(()=>{mlDelT=0;if(b&&!lkEl('looks').hidden)b.textContent='Löschen'},4000);return}
+  mlDelT=0;const L=mlBy(MLE);if(L){L.del=1;L.ts=Date.now();L.dirty=1;mlSave();if(typeof sySoon==='function')sySoon()}MLE=null;lkGo('home',true);toast('Look gelöscht')}
+if(lkEl('mldone'))lkEl('mldone').addEventListener('click',mlAddDone);
 
 /* ===== Anleitung in der App: Übersicht mit 9 Themen, je Thema kurze Schritte und Knöpfe zum Ausprobieren ===== */
 const AGSEEN='katalog-ag-seen',AGTIP='katalog-ag-tip';
@@ -3146,7 +3247,7 @@ async function photoSearch(file){if(typeof lkHide==='function')lkHide();
 }
 
 /* Auto-Update: neue Fassung beim Öffnen und beim Zurückkehren in die App holen – ohne Zutun der User */
-const APPV='2026-12-28-8';let lastChk=0;
+const APPV='2026-12-29-1';let lastChk=0;
 async function checkUpdate(force){
   if(!navigator.onLine)return;const now=Date.now();if(!force&&now-lastChk<60000)return;lastChk=now;
   try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
